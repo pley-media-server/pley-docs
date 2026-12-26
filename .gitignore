@@ -7,9 +7,9 @@
 next-env.d.ts
 *.tsbuildinfo
 
-# Pley's docs, fetched at build time by scripts/sync.ts
+# Pley's docs, fetched by scripts/sync.ts, and the files scripts/prepare.ts makes from them
 /content/
-/public/pley/
+/public/
 
 # misc
 .DS_Store

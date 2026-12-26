@@ -1,0 +1,163 @@
+import { BASE_PATH } from "@/lib/site";
+import { find, findAll } from "./dom";
+
+// The search dialog (src/components/search.tsx) over Pagefind's index, which `pagefind --site out` writes after a
+// build. Pagefind is only downloaded when someone opens the dialog.
+
+type Section = { title: string; url: string; excerpt: string };
+type Page = { url: string; excerpt: string; meta: { title: string; group?: string }; sub_results: Section[] };
+type Pagefind = {
+  options(options: Record<string, unknown>): Promise<void>;
+  init(): Promise<void>;
+  /** Null when a later search took over. */
+  debouncedSearch(query: string, options: object, wait: number): Promise<{ results: { data(): Promise<Page> }[] } | null>;
+};
+
+const PAGES = 8;
+const SECTIONS = 3;
+
+export function search() {
+  const dialog = find<HTMLDialogElement>("#search");
+  const input = dialog && find<HTMLInputElement>("input", dialog);
+  const list = document.getElementById("results");
+  const status = document.getElementById("results-status");
+  if (!dialog || !input || !list || !status) return;
+
+  const start = list.innerHTML; // the pages listed before anything is typed
+  let pagefind: Promise<Pagefind> | undefined;
+  const load = () =>
+    (pagefind ??= (async () => {
+      const address = `${BASE_PATH}/pagefind/pagefind.js`;
+      const loaded = (await import(address)) as Pagefind;
+      // A page's extra words (`keywords` in pages.json) count for more than its text, and for half as much as its title.
+      await loaded.options({ baseUrl: `${BASE_PATH}/`, excerptLength: 18, ranking: { metaWeights: { title: 5, keywords: 2.5, group: 0 } } });
+      await loaded.init();
+      return loaded;
+    })());
+
+  const open = () => {
+    if (dialog.open) return;
+    // On the "no page here" page, the words of the address are a first guess.
+    if (!input.value && dialog.dataset.guess !== undefined) {
+      input.value = decodeURI(location.pathname.slice(BASE_PATH.length)).replace(/\.\w+$/, "").replace(/[/_-]+/g, " ").trim();
+    }
+    dialog.showModal();
+    input.focus();
+    input.select();
+    load().catch(() => {});
+    void run();
+  };
+
+  const options = () => findAll<HTMLAnchorElement>("a", list);
+  const mark = (to: HTMLAnchorElement | undefined, scroll = true) => {
+    for (const option of options()) option.setAttribute("aria-selected", String(option === to));
+    if (to) input.setAttribute("aria-activedescendant", to.id);
+    else input.removeAttribute("aria-activedescendant");
+    if (to && scroll) to.scrollIntoView({ block: "nearest" });
+  };
+
+  let shown = "";
+  async function run() {
+    const query = (input as HTMLInputElement).value.trim();
+    if (query === shown) return;
+    if (!query) {
+      shown = "";
+      (list as HTMLElement).innerHTML = start;
+      say("");
+      return;
+    }
+    try {
+      const found = await (await load()).debouncedSearch(query, {}, 120);
+      if (!found) return;
+      const pages = await Promise.all(found.results.slice(0, PAGES).map((result) => result.data()));
+      if ((input as HTMLInputElement).value.trim() !== query) return;
+      shown = query;
+      let count = 0;
+      (list as HTMLElement).replaceChildren(
+        ...pages.map((page) => {
+          const group = document.createElement("div");
+          group.setAttribute("role", "group");
+          group.setAttribute("aria-label", page.meta.title);
+          const sections = page.sub_results.filter((section) => section.url !== page.url);
+          const hit = option(count++, page.url, page.meta.title, sections.length > 0 ? "" : page.excerpt, page.meta.group);
+          group.append(hit, ...sections.slice(0, SECTIONS).map((section) => option(count++, section.url, section.title, section.excerpt)));
+          return group;
+        }),
+      );
+      (list as HTMLElement).scrollTop = 0;
+      mark(options()[0], false);
+      const total = found.results.length;
+      say(total === 0 ? `Nothing found for “${query}”` : total === 1 ? "1 page" : `${total} pages`, total === 0);
+    } catch {
+      (list as HTMLElement).replaceChildren();
+      say("Search isn't available here. It needs the built site.", true);
+    }
+  }
+
+  const say = (words: string, alone = false) => {
+    status.textContent = words;
+    status.toggleAttribute("data-alone", alone);
+  };
+
+  function option(index: number, url: string, title: string, excerpt: string, group?: string) {
+    const link = document.createElement("a");
+    link.href = url;
+    link.id = `result-${index}`;
+    link.tabIndex = -1;
+    link.setAttribute("role", "option");
+    link.setAttribute("aria-selected", "false");
+    link.className = group === undefined ? "result section" : "result";
+    const add = (name: string, fill: (span: HTMLElement) => void) => {
+      const span = document.createElement("span");
+      span.className = name;
+      fill(span);
+      link.append(span);
+    };
+    add("result-title", (span) => (span.textContent = title));
+    if (group) add("result-group", (span) => (span.textContent = group));
+    // Pagefind's own HTML: the page's words, escaped, with <mark> around the ones searched for. It opens with the
+    // section's title, which is already above it.
+    if (excerpt) add("result-text", (span) => (span.innerHTML = excerpt.startsWith(`${title}. `) ? excerpt.slice(title.length + 2) : excerpt));
+    return link;
+  }
+
+  input.addEventListener("input", () => void run());
+  dialog.addEventListener("keydown", (event) => {
+    const all = options();
+    const at = all.findIndex((link) => link.getAttribute("aria-selected") === "true");
+    if (event.key === "ArrowDown") mark(all[(at + 1) % all.length]);
+    else if (event.key === "ArrowUp") mark(all[at <= 0 ? all.length - 1 : at - 1]);
+    else if (event.key === "Enter" && event.target === input) {
+      // With Ctrl or ⌘ the browser opens a new tab, as for any link.
+      all[at]?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: event.ctrlKey, metaKey: event.metaKey }));
+    } else return;
+    event.preventDefault();
+  });
+  list.addEventListener("pointermove", ({ target }) => {
+    const over = (target as Element).closest("a");
+    if (over && over.getAttribute("aria-selected") !== "true") mark(over, false);
+  });
+  dialog.addEventListener("click", (event) => {
+    const target = event.target as Element;
+    // A result on this page only moves it, so the dialog has to go; so does a press outside.
+    if (target === dialog || target.closest("[data-close]") || (target.closest("a") && !event.ctrlKey && !event.metaKey)) dialog.close();
+  });
+  addEventListener("pagehide", () => dialog.close());
+
+  for (const button of findAll("[data-search]")) {
+    button.addEventListener("click", open);
+    button.addEventListener("pointerenter", () => load().catch(() => {}), { once: true });
+  }
+  // The front page has a search of its own: the ones that follow the page appear once it's out of sight.
+  const own = find("[data-search][data-in-view]");
+  if (own) new IntersectionObserver(([entry]) => own.toggleAttribute("data-in-view", entry.isIntersecting), { rootMargin: "-64px 0px 0px" }).observe(own);
+
+  document.addEventListener("keydown", (event) => {
+    const typing = (event.target as Element).closest("input, textarea, select, [contenteditable]");
+    if ((event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)) || (event.key === "/" && !typing && !event.ctrlKey && !event.metaKey)) {
+      event.preventDefault();
+      open();
+    }
+  });
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) for (const key of findAll("[data-ctrl]")) key.textContent = "⌘";
+}
