@@ -10,7 +10,7 @@ import { SIDEBAR_SCRIPT, TABS_SCRIPT, THEME_SCRIPT } from "../src/lib/early";
 import { BASE_PATH } from "../src/lib/site";
 
 const OUT = resolve(import.meta.dir, "..", "out");
-const files = (pattern: string) => [...new Bun.Glob(pattern).scanSync({ cwd: OUT })].map((file) => file.replaceAll("\\", "/"));
+const files = (pattern: string, onlyFiles = true) => [...new Bun.Glob(pattern).scanSync({ cwd: OUT, onlyFiles })].map((file) => file.replaceAll("\\", "/"));
 
 const OWN = new Set([THEME_SCRIPT, SIDEBAR_SCRIPT, TABS_SCRIPT]);
 /** What Next.js and React write: the page's contents for their router, and the mark that they're ready. */
@@ -34,6 +34,15 @@ function strip(html: string, file: string) {
   return scripts.replace(FONT, (tag) => (fonts++ === 0 ? tag : ""));
 }
 
+/** The site's own ids start with "ui-", so that a heading such as "Search" can have its own. */
+function checkIds(html: string, file: string) {
+  const ids = new Set<string>();
+  for (const [, id] of html.matchAll(/<[a-z][^>]*?\sid="([^"]+)"/g)) {
+    if (ids.has(id)) throw new Error(`${file}: two things have the id "${id}"`);
+    ids.add(id);
+  }
+}
+
 // "404" and "_not-found" are the not-found page at addresses of its own; Cloudflare uses 404.html.
 for (const folder of ["404", "_not-found"]) rmSync(join(OUT, folder), { recursive: true, force: true });
 
@@ -41,13 +50,14 @@ const pages = files("**/*.html");
 const sizes = pages.map((file) => {
   const path = join(OUT, file);
   const html = strip(readFileSync(path, "utf8"), file);
+  checkIds(html, file);
   writeFileSync(path, html);
   return { file, size: html.length, gzip: gzipSync(html).length };
 });
 
 // The router's copies of the pages, and the code nothing loads any more.
 for (const file of files("**/*.txt")) if (file !== "llms.txt") rmSync(join(OUT, file));
-for (const file of files("**/__next.*")) rmSync(join(OUT, file), { recursive: true, force: true });
+for (const file of files("**/__next.*", false)) rmSync(join(OUT, file), { recursive: true, force: true });
 for (const file of files("_next/**/*.js")) rmSync(join(OUT, file));
 
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;

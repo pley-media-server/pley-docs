@@ -9,17 +9,21 @@
 import { cpSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { OPENAPI_FILE } from "../src/lib/openapi";
 import { type Source, SOURCE_FILE } from "../src/lib/source";
+import { readOpenApi } from "./openapi";
 
 const CONTENT = resolve(import.meta.dir, "..", "content", "pley");
 const folder = process.env.PLEY_DIR;
 const repo = process.env.PLEY_REPO || "https://github.com/pley-media-server/pley.git";
 const ref = process.env.PLEY_REF || "master";
 
+/** Where the Pley repository describes its HTTP API. */
+const API = "apps/server/openapi";
 /** What's fetched, as Git's sparse checkout names it. */
-const PATTERNS = ["/docs/guide/", "/docs/images/", "/docs/api/", "/docs/*.md", "/deploy/**/README.md", "/*.md"];
+const PATTERNS = ["/docs/guide/", "/docs/images/", "/docs/*.md", "/deploy/**/README.md", "/*.md", `/${API}/`];
 /** The same, for a folder's files. */
-const WANTED = /^(docs\/(guide|images|api)\/.+|docs\/[^/]+\.md|deploy\/(.+\/)?README\.md|[^/]+\.md)$/;
+const WANTED = /^(docs\/(guide|images)\/.+|docs\/[^/]+\.md|deploy\/(.+\/)?README\.md|[^/]+\.md|apps\/server\/openapi\/.+)$/;
 
 if (process.argv.includes("--if-missing") && !folder && existsSync(join(CONTENT, SOURCE_FILE))) process.exit(0);
 
@@ -82,6 +86,9 @@ rmSync(CONTENT, { recursive: true, force: true });
 mkdirSync(folder ? CONTENT : dirname(CONTENT), { recursive: true });
 const source = folder ? copyFolder(resolve(folder)) : clone();
 writeFileSync(join(CONTENT, SOURCE_FILE), JSON.stringify(source));
+
+const api = readOpenApi(join(CONTENT, API));
+if (api) writeFileSync(join(CONTENT, OPENAPI_FILE), JSON.stringify(api, null, 2));
 
 const count = source.files.filter((file) => WANTED.test(file)).length;
 console.log(`${count} files from ${folder ? resolve(folder) : `${repo} (${ref})`}`);

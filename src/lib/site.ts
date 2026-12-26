@@ -12,6 +12,8 @@ export const pageHref = (path?: string) => (path ? `${BASE_PATH}/${path}/` : `${
 
 /** Where the API reference is (src/lib/openapi.ts). */
 export const REFERENCE = "api/reference";
+/** The whole description of the API, as a file (scripts/prepare.ts). */
+export const OPENAPI_HREF = `${BASE_PATH}/api/openapi.json`;
 
 /** The same page as Markdown (scripts/prepare.ts writes it), and its picture for link previews (src/app/og). */
 export const markdownHref = (path: string) => `${BASE_PATH}/${path}.md`;

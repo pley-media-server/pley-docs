@@ -1,4 +1,6 @@
 import type { ElementContent } from "hast";
+import { unified } from "unified";
+import rehypeStringify from "rehype-stringify";
 import { type BundledLanguage, bundledLanguages, createCssVariablesTheme, createHighlighter } from "shiki";
 
 /** Shiki's theme whose colors are CSS variables. Each becomes a class of one letter, colored in src/app/code.css. */
@@ -48,3 +50,8 @@ export async function highlight(code: string, language = "text"): Promise<Elemen
   });
   return nodes.length > 0 ? nodes : plain;
 }
+
+const stringifier = unified().use(rehypeStringify);
+
+/** The same, as HTML. */
+export const highlightHtml = async (code: string, language?: string) => stringifier.stringify({ type: "root", children: await highlight(code, language) });

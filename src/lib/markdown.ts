@@ -34,6 +34,8 @@ export type Parsed = {
 export type Resolver = {
   link(url: string, from: string): { href: string; label?: string } | { problem: string } | undefined;
   picture(url: string, from: string): Promise<{ src: string; width: number; height: number } | undefined>;
+  /** Where a name written as code leads, for text about an API: `GET /api/items`. */
+  code?(code: string): string | undefined;
 };
 
 type Parent = Root | Element;
@@ -372,6 +374,10 @@ export async function renderMarkdown(parsed: Parsed, resolver: Resolver): Promis
           parent.children[index] = block;
         }),
       );
+      return SKIP;
+    } else if (node.tagName === "code" && parent && index !== undefined && !isElement(parent as Element, "a")) {
+      const href = resolver.code?.(toString(node));
+      if (href) parent.children[index] = element("a", { href }, node);
       return SKIP;
     } else if (/^h[2-6]$/.test(node.tagName) && node.properties.id && !hasLink(node)) {
       // The heading is a link to itself: something to copy, or to press on a phone.

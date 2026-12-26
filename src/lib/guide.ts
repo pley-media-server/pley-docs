@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { exportMarkdown } from "@/lib/export";
 import { repositoryPath, resolveLink, type Targets } from "@/lib/links";
 import { checkLinks, headingIds, parseMarkdown, renderMarkdown, type Problem, type Resolver } from "@/lib/markdown";
+import { reference, referenceIds } from "@/lib/openapi";
 import { type Group, type Page, PAGES_FILE, readPages } from "@/lib/pages";
 import { BASE_PATH, pageHref, SITE_URL } from "@/lib/site";
 import { contentPath, isFetched, perFile, source } from "@/lib/source";
@@ -46,6 +47,9 @@ const targets: Targets = {
   },
   isFile: (path) => source().files.has(path),
   isFolder: (path) => source().folders.has(path),
+  get reference() {
+    return reference() && referenceIds;
+  },
 };
 
 /** docs/images/ in the repository is /docs/images/ here (scripts/prepare.ts copies it). */

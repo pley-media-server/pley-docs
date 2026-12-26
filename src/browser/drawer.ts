@@ -5,9 +5,9 @@ import { find } from "./dom";
  * dialog, closes it on Escape, and gives the focus back to the button after.
  */
 export function drawer() {
-  const dialog = find<HTMLDialogElement>("#drawer");
+  const dialog = find<HTMLDialogElement>("#ui-drawer");
   const button = find("[data-menu]");
-  const nav = find("#sidebar");
+  const nav = find("#ui-sidebar");
   const home = nav?.parentElement;
   const room = dialog && find("[data-room]", dialog);
   if (!dialog || !button || !nav || !home || !room) return;

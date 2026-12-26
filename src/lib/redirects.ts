@@ -32,9 +32,9 @@ export const OLD_PAGES = [
 
 /**
  * Where each old page went: a path in docs/guide/pages.json, with a #fragment if it's now part of a page. The same
- * path means the page is still there. An empty string is the front page.
+ * path means the page is still there. An empty string is the front page. A page that moves later goes here too.
  */
-export const REDIRECTS: Record<(typeof OLD_PAGES)[number], string> = {
+export const REDIRECTS: Record<(typeof OLD_PAGES)[number], string> & Record<string, string> = {
   "quick-start": "quick-start",
   requirements: "requirements",
   "install/docker": "install/docker",

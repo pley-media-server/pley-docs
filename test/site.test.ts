@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { withoutSmallWords } from "@/lib/query";
 import { ACCENTS, DARK, LIGHT, THEMES } from "@/lib/themes";
 
 const SRC = resolve(import.meta.dir, "../src");
@@ -49,6 +50,13 @@ const contrast = (a: number[], b: number[]) => {
   const [low, high] = [light(a), light(b)].sort((x, y) => x - y);
   return (high + 0.05) / (low + 0.05);
 };
+
+test("search leaves out small words, which few pages have together", () => {
+  expect(withoutSmallWords("how do i reset my password")).toBe("reset password");
+  expect(withoutSmallWords("move from plex to")).toBe("move plex to");
+  expect(withoutSmallWords('"back up the server"')).toBe('"back up the server"');
+  expect(withoutSmallWords("the")).toBe("the");
+});
 
 describe("every theme is readable (WCAG AA, 4.5:1)", () => {
   test("the docs' own first themes are among them", () => {

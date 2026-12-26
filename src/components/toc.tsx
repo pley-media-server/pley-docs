@@ -18,8 +18,8 @@ export function Toc({ headings }: { headings: Heading[] }) {
   return (
     <aside className="toc">
       {headings.length > 1 ? (
-        <nav id="toc" aria-labelledby="toc-title">
-          <p id="toc-title">On this page</p>
+        <nav id="ui-toc" aria-labelledby="ui-toc-title">
+          <p id="ui-toc-title">On this page</p>
           <List headings={headings} />
         </nav>
       ) : null}

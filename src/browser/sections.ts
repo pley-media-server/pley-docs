@@ -11,9 +11,9 @@ export function sections() {
     if ((target as Element).closest("a")) box.open = false;
   });
 
-  const links = findAll<HTMLAnchorElement>("#toc a");
+  const links = findAll<HTMLAnchorElement>("#ui-toc a");
   const headings = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
-  const toc = document.getElementById("toc");
+  const toc = document.getElementById("ui-toc");
   if (!toc || links.length === 0) return;
 
   let current = -1;

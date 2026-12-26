@@ -14,7 +14,7 @@ const picked = (key: string) => {
 
 /** Puts the picks on the page, and marks them in the picker (src/components/theme-picker.tsx). */
 function show(theme: string, accent: string) {
-  const choices = findAll<HTMLInputElement>("#themes input");
+  const choices = findAll<HTMLInputElement>("#ui-themes input");
   const known = (name: string, value: string) => choices.some((input) => input.name === name && input.value === value);
   if (!known("theme", theme)) theme = "";
   if (!known("accent", accent)) accent = "";
@@ -23,7 +23,7 @@ function show(theme: string, accent: string) {
   if (accent) root.dataset.accent = accent;
   else delete root.dataset.accent;
   // An accent's color depends on the theme, so each swatch wears the page's.
-  for (const swatch of findAll("#themes [data-accent]")) swatch.dataset.theme = root.dataset.theme;
+  for (const swatch of findAll("#ui-themes [data-accent]")) swatch.dataset.theme = root.dataset.theme;
 
   for (const input of choices) input.checked = input.value === (input.name === "theme" ? theme : accent);
   // The browser's own bar on a phone takes the page's color.
@@ -40,10 +40,10 @@ export function themes() {
   addEventListener("storage", showPicked);
   addEventListener("pageshow", showPicked);
 
-  find("#themes")?.addEventListener("change", ({ target }) => {
+  find("#ui-themes")?.addEventListener("change", ({ target }) => {
     const { name, value } = target as HTMLInputElement;
     const key = name === "theme" ? THEME_KEY : ACCENT_KEY;
-    const other = find<HTMLInputElement>(`#themes input[name="${name === "theme" ? "accent" : "theme"}"]:checked`)?.value ?? "";
+    const other = find<HTMLInputElement>(`#ui-themes input[name="${name === "theme" ? "accent" : "theme"}"]:checked`)?.value ?? "";
     try {
       if (value) localStorage.setItem(key, value);
       else localStorage.removeItem(key);

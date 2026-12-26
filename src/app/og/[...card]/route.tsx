@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { guide, pageTitle } from "@/lib/guide";
+import { areaTitle, reference, REFERENCE_LABEL } from "@/lib/openapi";
+import { REFERENCE } from "@/lib/site";
 
 // The picture each page shows when it's shared: its title and its group over the home page's night sky, drawn when
 // the site is built. /docs/og/<path>.jpg, and /docs/og/docs.jpg for the front page (cardHref in src/lib/site.ts).
@@ -14,7 +16,18 @@ const FRONT = "docs";
 const WIDTH = 1200;
 const HEIGHT = 630;
 
-export const generateStaticParams = () => [FRONT, ...guide().pages.map(({ path }) => path)].map((path) => ({ card: `${path}.jpg`.split("/") }));
+/** Every page's title, and the words above it. */
+function cards() {
+  const api = reference();
+  return new Map<string, { title: string; above?: string }>([
+    [FRONT, { title: "Install, set up and use Pley" }],
+    ...guide().pages.map((page) => [page.path, { title: pageTitle(page), above: page.group }] as const),
+    ...(api ? [[REFERENCE, { title: REFERENCE_LABEL, above: "Develop" }] as const] : []),
+    ...(api?.areas ?? []).map((area) => [area.path, { title: areaTitle(area), above: REFERENCE_LABEL }] as const),
+  ]);
+}
+
+export const generateStaticParams = () => [...cards().keys()].map((path) => ({ card: `${path}.jpg`.split("/") }));
 
 /** Geist as a TTF, which is what the drawing reads. next/font also takes its fonts from Google when the site is built. */
 async function geist(weight: number) {
@@ -41,8 +54,7 @@ async function load() {
 
 export async function GET(_: Request, { params }: RouteContext<"/og/[...card]">) {
   const path = (await params).card.join("/").replace(/\.jpg$/, "");
-  const page = guide().byPath.get(path);
-  const title = page ? pageTitle(page) : "Install, set up and use Pley";
+  const { title, above } = cards().get(path) ?? { title: "" };
   const { fonts, sky, mark } = await (assets ??= load());
 
   const drawn = new ImageResponse(
@@ -62,7 +74,7 @@ export async function GET(_: Request, { params }: RouteContext<"/og/[...card]">)
           <span style={{ fontSize: 40, fontWeight: 500, letterSpacing: -1, color: "#a3abb8" }}>Docs</span>
         </div>
         <div style={{ position: "absolute", left: 72, right: 72, bottom: 64, display: "flex", flexDirection: "column" }}>
-          {page ? <span style={{ fontSize: 32, fontWeight: 500, letterSpacing: -0.4, color: "#7dd3fc" }}>{page.group}</span> : null}
+          {above ? <span style={{ fontSize: 32, fontWeight: 500, letterSpacing: -0.4, color: "#7dd3fc" }}>{above}</span> : null}
           <span
             style={{
               marginTop: 14,

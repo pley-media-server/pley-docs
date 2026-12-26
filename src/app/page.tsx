@@ -5,6 +5,7 @@ import { ArrowIcon, platformIcon, SearchIcon } from "@/components/icons";
 import { Shell } from "@/components/shell";
 import { INSTALL, START } from "@/lib/front";
 import { guide, pageAt } from "@/lib/guide";
+import { navigation } from "@/lib/navigation";
 import { JsonLd, pageMetadata, websiteData } from "@/lib/seo";
 import { DESCRIPTION, pageHref } from "@/lib/site";
 
@@ -17,7 +18,8 @@ const HEADING = "text-xl font-semibold tracking-[-0.02em]";
 
 /** The front page. Search leaves it out (no data-pagefind-body). */
 export default function DocsHome() {
-  const { groups, pages } = guide();
+  const { pages } = guide();
+  const groups = navigation();
   const platforms = pages.flatMap((page) => {
     const Icon = page.path.startsWith(INSTALL) ? platformIcon(page.path) : undefined;
     return Icon ? [{ ...page, Icon }] : [];
@@ -25,7 +27,7 @@ export default function DocsHome() {
 
   return (
     <Shell>
-      <main id="content" tabIndex={-1} className="mx-auto w-full max-w-[1180px] px-4 pt-12 pb-20 sm:px-8 sm:pt-20">
+      <main id="ui-content" tabIndex={-1} className="mx-auto w-full max-w-[1180px] px-4 pt-12 pb-20 sm:px-8 sm:pt-20">
         <h1 className="text-[2.75rem] leading-none font-semibold tracking-[-0.04em] sm:text-6xl">Pley docs</h1>
         <p className="mt-5 max-w-xl text-lg leading-relaxed text-pretty text-muted">
           Set up Pley Media Server on your computer or NAS, and watch on your TV, phone and browser.

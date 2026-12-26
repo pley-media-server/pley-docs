@@ -7,7 +7,7 @@ import { ACCENTS, THEMES } from "@/lib/themes";
  */
 export function ThemePicker() {
   return (
-    <div id="themes" popover="auto" role="dialog" aria-label="Theme" className="themes">
+    <div id="ui-themes" popover="auto" role="dialog" aria-label="Theme" className="themes">
       <fieldset>
         <legend className="mb-3 px-1 text-sm font-semibold text-fg">Theme</legend>
         <label className="choice mb-2 flex h-11 items-center gap-3 px-3 text-sm font-medium text-fg">

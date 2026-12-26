@@ -28,7 +28,7 @@ export const DESCRIPTION_LENGTH = 155;
 const RESERVED = /^(images|pagefind|og|_next|404|docs|llms\.txt|api\/reference)(\/|$)/;
 const PATH = /^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)*$/;
 
-const slug = (title: string) =>
+export const slug = (title: string) =>
   title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")

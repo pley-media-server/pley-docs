@@ -62,6 +62,6 @@ describe("redirects", () => {
   });
 
   test("cover every page the docs had", () => {
-    expect(Object.keys(REDIRECTS).sort()).toEqual([...OLD_PAGES].sort());
+    expect(OLD_PAGES.filter((path) => !(path in REDIRECTS))).toEqual([]);
   });
 });

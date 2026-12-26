@@ -1,74 +1,59 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Beta } from "@/components/beta";
-import { ArrowIcon, CopyIcon } from "@/components/icons";
+import { CopyIcon } from "@/components/icons";
+import { BUTTON, Neighbors, TITLE, TopRow } from "@/components/page";
+import { ReferencePage } from "@/components/reference";
 import { Shell } from "@/components/shell";
 import { Toc, TocBox } from "@/components/toc";
 import { TABS_SCRIPT } from "@/lib/early";
 import { guide, loadPage, pageTitle } from "@/lib/guide";
+import { groupOf, navigation, neighbors } from "@/lib/navigation";
+import { areaDescription, areaTitle, reference, REFERENCE_DESCRIPTION, REFERENCE_LABEL } from "@/lib/openapi";
 import { articleData, JsonLd, pageMetadata } from "@/lib/seo";
-import { githubEdit, markdownHref, pageHref } from "@/lib/site";
+import { githubEdit, markdownHref, pageHref, REFERENCE } from "@/lib/site";
 
-// Only the pages in docs/guide/pages.json exist; any other address is a 404.
+// Only the pages in docs/guide/pages.json exist, and the API reference's; any other address is a 404.
 export const dynamicParams = false;
 
-export const generateStaticParams = () => guide().pages.map((page) => ({ slug: page.path.split("/") }));
-
-const find = async (params: PageProps<"/[...slug]">["params"]) => guide().byPath.get((await params).slug.join("/"));
+export function generateStaticParams() {
+  const api = reference();
+  return [...guide().pages, ...(api ? [{ path: REFERENCE }, ...api.areas] : [])].map(({ path }) => ({ slug: path.split("/") }));
+}
 
 export async function generateMetadata({ params }: PageProps<"/[...slug]">): Promise<Metadata> {
-  const page = await find(params);
-  if (!page) return {};
-  return pageMetadata({
-    path: page.path,
-    title: page.title ?? pageTitle(page),
-    description: page.description,
-    markdown: markdownHref(page.path),
-  });
+  const path = (await params).slug.join("/");
+  const page = guide().byPath.get(path);
+  if (page) return pageMetadata({ path, title: page.title ?? pageTitle(page), description: page.description, markdown: markdownHref(path) });
+  const area = reference()?.byPath.get(path);
+  if (area) return pageMetadata({ path, title: areaTitle(area), description: areaDescription(area) });
+  return pageMetadata({ path, title: `Pley ${REFERENCE_LABEL}`, description: REFERENCE_DESCRIPTION });
 }
 
 const DATE = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
-const BUTTON =
-  "inline-flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-muted transition-colors hover:bg-fg/[0.06] hover:text-fg lg:h-9 lg:rounded-lg";
 
 export default async function DocPage({ params }: PageProps<"/[...slug]">) {
-  const entry = await find(params);
+  const path = (await params).slug.join("/");
+  const entry = guide().byPath.get(path);
+  const api = reference();
+  if (!entry && api && (path === REFERENCE || api.byPath.has(path))) return <ReferencePage path={path} api={api} />;
   if (!entry) notFound();
   const page = await loadPage(entry);
-  const { groups, pages } = guide();
-  const at = pages.indexOf(entry);
-  const group = groups.find(({ title }) => title === page.group);
   const crumbs = [
     { name: "Docs", href: pageHref() },
-    { name: page.group, href: `${pageHref()}#${group?.id}` },
+    { name: page.group, href: `${pageHref()}#${groupOf(path)?.id}` },
     { name: page.label, href: pageHref(page.path) },
   ];
 
   return (
-    <Shell groups={groups} active={page.path}>
-      <main id="content" tabIndex={-1} className="column">
-        <div className="flex min-h-11 items-center justify-between gap-4 lg:min-h-9">
-          <nav aria-label="Breadcrumbs" className="min-w-0 text-sm text-muted">
-            <ol className="flex flex-wrap items-center gap-x-2">
-              {crumbs.slice(0, -1).map((crumb, index) => (
-                <li key={crumb.href} className="flex items-center gap-2">
-                  {index > 0 ? (
-                    <span aria-hidden className="text-subtle">
-                      /
-                    </span>
-                  ) : null}
-                  <a href={crumb.href} className="inline-flex min-h-11 items-center transition-colors hover:text-fg lg:min-h-0">
-                    {crumb.name}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
+    <Shell groups={navigation()} active={page.path}>
+      <main id="ui-content" tabIndex={-1} className="column">
+        <TopRow crumbs={crumbs.slice(0, -1)}>
           <button type="button" data-copy={markdownHref(page.path)} className={`needs-js -mr-3 shrink-0 print:hidden ${BUTTON}`}>
             <CopyIcon className="size-4" />
             <span>Copy page</span>
           </button>
-        </div>
+        </TopRow>
 
         {/* Search reads its extra words from an attribute, where nobody else meets them. */}
         <article
@@ -76,7 +61,7 @@ export default async function DocPage({ params }: PageProps<"/[...slug]">) {
           data-words={page.keywords.join(", ") || undefined}
           data-pagefind-meta={`${page.keywords.length > 0 ? "keywords[data-words], " : ""}group:${page.group}`}
         >
-          <h1 className="mt-2 text-[2rem] leading-[1.15] font-semibold tracking-[-0.03em] text-balance sm:text-[2.5rem]">
+          <h1 className={TITLE}>
             <span data-pagefind-meta="title">{page.heading}</span>
             {page.beta ? (
               <span data-pagefind-ignore>
@@ -108,33 +93,12 @@ export default async function DocPage({ params }: PageProps<"/[...slug]">) {
           ) : null}
         </div>
 
-        <nav aria-label="Previous and next pages" className="mt-6 grid gap-3 sm:grid-cols-2 print:hidden">
-          <Neighbor page={pages[at - 1]} way="Previous" />
-          <Neighbor page={pages[at + 1]} way="Next" />
-        </nav>
+        <Neighbors {...neighbors(page.path)} />
         <JsonLd
           data={articleData({ path: page.path, title: page.title ?? page.heading, description: page.description, updated: page.updated, crumbs })}
         />
       </main>
       <Toc headings={page.headings} />
     </Shell>
-  );
-}
-
-function Neighbor({ page, way }: { page?: { path: string; label: string }; way: "Previous" | "Next" }) {
-  if (!page) return <span className="max-sm:hidden" />;
-  const next = way === "Next";
-  return (
-    <a
-      href={pageHref(page.path)}
-      rel={next ? "next" : "prev"}
-      className={`card group flex items-center gap-4 rounded-2xl px-5 py-4 transition-colors hover:border-border-strong ${next ? "flex-row-reverse text-right" : ""}`}
-    >
-      <ArrowIcon className={`size-4 shrink-0 text-subtle transition-colors group-hover:text-accent ${next ? "" : "rotate-180"}`} />
-      <span className="min-w-0 flex-1">
-        <span className="block text-xs text-muted">{way}</span>
-        <span className="mt-0.5 block font-medium text-fg">{page.label}</span>
-      </span>
-    </a>
   );
 }

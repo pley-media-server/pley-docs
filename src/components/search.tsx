@@ -9,7 +9,7 @@ import { pageHref } from "@/lib/site";
  */
 export function Search({ guess = false }: { guess?: boolean }) {
   return (
-    <dialog id="search" aria-label="Search the docs" className="search" data-guess={guess ? "" : undefined}>
+    <dialog id="ui-search" aria-label="Search the docs" className="search" data-guess={guess ? "" : undefined}>
       <div className="search-box">
         <div className="flex shrink-0 items-center gap-3 border-b border-border pr-2 pl-4">
           <SearchIcon className="size-5 shrink-0 text-muted" />
@@ -18,7 +18,7 @@ export function Search({ guess = false }: { guess?: boolean }) {
             role="combobox"
             aria-label="Search the docs"
             aria-expanded="true"
-            aria-controls="results"
+            aria-controls="ui-results"
             aria-autocomplete="list"
             autoComplete="off"
             autoCapitalize="off"
@@ -30,7 +30,7 @@ export function Search({ guess = false }: { guess?: boolean }) {
             Close
           </button>
         </div>
-        <div id="results" role="listbox" aria-label="Pages">
+        <div id="ui-results" role="listbox" aria-label="Pages">
           {START.map(({ path, body }, index) => {
             const page = pageAt(path);
             return (
@@ -42,7 +42,7 @@ export function Search({ guess = false }: { guess?: boolean }) {
             );
           })}
         </div>
-        <p id="results-status" role="status" />
+        <p id="ui-results-status" role="status" />
       </div>
     </dialog>
   );

@@ -1,3 +1,4 @@
+import { withoutSmallWords } from "@/lib/query";
 import { BASE_PATH } from "@/lib/site";
 import { find, findAll } from "./dom";
 
@@ -5,7 +6,7 @@ import { find, findAll } from "./dom";
 // build. Pagefind is only downloaded when someone opens the dialog.
 
 type Section = { title: string; url: string; excerpt: string };
-type Page = { url: string; excerpt: string; meta: { title: string; group?: string }; sub_results: Section[] };
+type Page = { url: string; excerpt: string; meta: { title: string; /** An API page's own title, which counts for less. */ name?: string; group?: string }; sub_results: Section[] };
 type Pagefind = {
   options(options: Record<string, unknown>): Promise<void>;
   init(): Promise<void>;
@@ -17,10 +18,10 @@ const PAGES = 8;
 const SECTIONS = 3;
 
 export function search() {
-  const dialog = find<HTMLDialogElement>("#search");
+  const dialog = find<HTMLDialogElement>("#ui-search");
   const input = dialog && find<HTMLInputElement>("input", dialog);
-  const list = document.getElementById("results");
-  const status = document.getElementById("results-status");
+  const list = document.getElementById("ui-results");
+  const status = document.getElementById("ui-results-status");
   if (!dialog || !input || !list || !status) return;
 
   const start = list.innerHTML; // the pages listed before anything is typed
@@ -30,7 +31,8 @@ export function search() {
       const address = `${BASE_PATH}/pagefind/pagefind.js`;
       const loaded = (await import(address)) as Pagefind;
       // A page's extra words (`keywords` in pages.json) count for more than its text, and for half as much as its title.
-      await loaded.options({ baseUrl: `${BASE_PATH}/`, excerptLength: 18, ranking: { metaWeights: { title: 5, keywords: 2.5, group: 0 } } });
+      // The API reference's titles are in `name` (src/components/reference.tsx), so the guide's pages come first.
+      await loaded.options({ baseUrl: `${BASE_PATH}/`, excerptLength: 18, ranking: { metaWeights: { title: 5, keywords: 2.5, name: 1.5, group: 0 } } });
       await loaded.init();
       return loaded;
     })());
@@ -67,7 +69,7 @@ export function search() {
       return;
     }
     try {
-      const found = await (await load()).debouncedSearch(query, {}, 120);
+      const found = await (await load()).debouncedSearch(withoutSmallWords(query), {}, 120);
       if (!found) return;
       const pages = await Promise.all(found.results.slice(0, PAGES).map((result) => result.data()));
       if ((input as HTMLInputElement).value.trim() !== query) return;
@@ -77,9 +79,10 @@ export function search() {
         ...pages.map((page) => {
           const group = document.createElement("div");
           group.setAttribute("role", "group");
-          group.setAttribute("aria-label", page.meta.title);
+          const title = page.meta.name ?? page.meta.title;
+          group.setAttribute("aria-label", title);
           const sections = page.sub_results.filter((section) => section.url !== page.url);
-          const hit = option(count++, page.url, page.meta.title, sections.length > 0 ? "" : page.excerpt, page.meta.group);
+          const hit = option(count++, page.url, title, sections.length > 0 ? "" : page.excerpt, page.meta.group);
           group.append(hit, ...sections.slice(0, SECTIONS).map((section) => option(count++, section.url, section.title, section.excerpt)));
           return group;
         }),
@@ -102,7 +105,7 @@ export function search() {
   function option(index: number, url: string, title: string, excerpt: string, group?: string) {
     const link = document.createElement("a");
     link.href = url;
-    link.id = `result-${index}`;
+    link.id = `ui-result-${index}`;
     link.tabIndex = -1;
     link.setAttribute("role", "option");
     link.setAttribute("aria-selected", "false");
