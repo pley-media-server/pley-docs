@@ -1,81 +1,129 @@
 # Pley's docs
 
-The docs for [Pley](https://github.com/pley-media-server/pley), at
-[pley.media/docs](https://pley.media/docs). The guides for newcomers (Quick
-start, All apps) are in `guides/`. Every other page is a Markdown file in
-the Pley repository (`docs/` and the install guides in `deploy/`), fetched at
-build time: to change one, change the file there.
+The site at [pley.media/docs](https://pley.media/docs). The words are in the
+[Pley repository](https://github.com/pley-media-server/pley), in
+[docs/guide](https://github.com/pley-media-server/pley/tree/master/docs/guide):
+to change a page, change its file there. This repository turns them into the
+site.
 
-Each guide states only what Pley's own docs say: check a change against them.
-
-Built with Next.js 16, React 19 and Tailwind CSS 4, run with Bun, searched with
+It is built with Next.js 16 and Tailwind CSS 4, run with Bun, searched with
 [Pagefind](https://pagefind.app), and hosted on Cloudflare as static files.
 
 ```sh
 bun install
-bun run dev        # http://localhost:3000/docs, without search
-bun run preview    # the built site, with search: http://localhost:8787/docs
+bun run preview    # build the site and serve it, with search: http://localhost:8787/docs/
+bun run dev        # http://localhost:3000/docs/, without search
 bun run check      # type-check
 bun run lint
+bun test
+bun run check:docs # fetch the docs and check them, without building
 ```
+
+## Preview docs that aren't pushed yet
+
+`PLEY_DIR` takes the docs from a folder on your computer, as they are, with
+changes you haven't committed:
+
+```sh
+PLEY_DIR=../pley bun run preview
+```
+
+In PowerShell: `$env:PLEY_DIR = "..\pley"; bun run preview`.
+
+Without it, the docs come from GitHub. `PLEY_REF` picks a branch or a tag
+(`master` if it isn't set), and `PLEY_REPO` another clone.
+
+`bun run dev` keeps the docs it has. With `PLEY_DIR` set it copies them again
+each time it starts, and `bun run sync` does the same while it runs. After a
+build, start `wrangler dev` again: a running one keeps the old list of files.
+
+## What a page can hold
+
+`docs/guide/pages.json` lists the pages, by group, in the sidebar's order:
+
+| Field | What |
+|---|---|
+| `path` | The address: `install/docker` is pley.media/docs/install/docker/, and its file is `docs/guide/install/docker.md` |
+| `label` | Its name in the sidebar |
+| `description` | One sentence for search engines, up to 155 characters |
+| `title` | Optional: a longer title for search results |
+| `file` | Optional: another Markdown file of the Pley repository |
+| `beta` | Optional: `true` puts "Beta" beside its name |
+| `keywords` | Optional: other words people search for. Only the site's search sees them |
+
+A page is GitHub Flavored Markdown and reads well on GitHub too. It can also
+have:
+
+- Alerts: `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and `[!CAUTION]`.
+- A title on a block of code: ` ```yaml title="compose.yaml" `.
+- Tabs: `<!-- tabs -->`, `####` headings, one for each tab, and
+  `<!-- /tabs -->`. A picked tab is picked on every page that has one with the
+  same name.
+- `<details>`, `<kbd>`, and pictures from `docs/images`, with alt text.
+
+A link to another `.md` file goes to its page here, or to GitHub if it has
+none.
+
+The build stops, and names the file and the line, when a link, a `#fragment`
+or a picture leads nowhere, a picture has no alt text, a file isn't in
+`pages.json`, or a description is missing or too long.
+
+## The API reference
+
+`/docs/api/reference/` is made from the OpenAPI description in
+`apps/server/openapi` in the Pley repository: `openapi.json` if there is one,
+or else its YAML files, joined. Each tag is a page. The whole description is
+also at `/docs/api/openapi.json`. Without a description, the site is built
+without the reference.
 
 ## How it's built
 
-`bun run build` runs three steps:
+`bun run build` runs these in order:
 
-1. `scripts/sync.ts` fetches Pley's docs into `content/pley/` with a shallow,
-   sparse clone, and copies their pictures to `public/pley/`. Git ignores both
-   folders. `PLEY_REF` picks a branch or tag (default: `master`). `PLEY_REPO`
-   points at another clone, such as a local folder, to preview docs changes
-   before they're pushed.
-2. `next build` renders each page to `out/` (`src/lib/markdown.ts`) as GitHub
-   would, except that links between docs stay on the site, links to other
-   files open on GitHub, and code is highlighted.
-3. `pagefind --site out` indexes the pages into `out/pagefind/`. Search runs
-   in the browser with no server, loading only the parts of the index it
-   needs.
+1. `scripts/sync.ts` fetches the docs into `content/pley/`, with the date each
+   file last changed.
+2. `scripts/prepare.ts` checks them, and writes what is served as it is into
+   `public/`: the pictures, each page as Markdown, `llms.txt`, the API's
+   description, the browser script, `_redirects` and `_headers`.
+3. `next build` renders the pages into `out/`.
+4. `scripts/finish.ts` takes Next.js's own scripts out of the pages, and prints
+   what a page weighs.
+5. `pagefind` indexes `out/` for search.
 
-`bun run dev` fetches the docs only if they're missing; `bun run sync` fetches
-them again. Search needs the index, which only a build makes: try it with
-`bun run preview`.
+Git ignores the three folders.
+
+The pages are plain HTML. React only runs in the build, so a component with
+`"use client"` would do nothing, and a test refuses it. What the browser runs
+is `src/browser/`: one script, about 4 KB compressed.
 
 ## Where things are
 
 | Path | What |
 |---|---|
-| `guides/` | The guides written for this site |
-| `src/lib/docs.ts` | The pages: each one's file, address, place in the sidebar, and what part of the file it shows |
-| `src/lib/markdown.ts` | Markdown to HTML: titles, sections, links, pictures, tables, code |
-| `src/app/[...slug]/page.tsx` | A page: sidebar, the doc, its sections, previous and next |
-| `src/app/page.tsx` | The front page, `/docs` |
-| `src/components/search.tsx` | The search button and dialog (Pagefind's Component UI) |
-| `src/app/globals.css` | pley.media's colours, the docs' typography, the search's colours |
-| `scripts/sync.ts` | Fetches Pley's docs |
-| `wrangler.jsonc` | Cloudflare: the routes on pley.media and the static files |
+| `src/lib/redirects.ts` | Where the docs' old addresses go |
+| `src/lib/front.ts` | The front page's three starting points |
+| `src/lib/pages.ts` | Reads and checks `pages.json` |
+| `src/lib/markdown.ts`, `links.ts`, `highlight.ts` | Markdown to HTML, its links and its code |
+| `src/lib/openapi.ts`, `src/components/reference.tsx` | The API reference |
+| `src/lib/themes.ts`, `src/app/themes.css` | The themes, the same as the home page's, which shares the reader's choice with the docs |
+| `src/app/[...slug]/page.tsx` | A page |
+| `src/app/og/` | The picture a link to a page shows |
+| `src/browser/` | The browser script: menu, search, tabs, themes, copy buttons |
+| `test/` | Tests of all of the above |
 
-To add a page, add its file to `GROUPS` in `src/lib/docs.ts`. A file outside
-`guides/`, `docs/*.md` and `deploy/**/README.md` also needs a pattern in
-`PATTERNS` in `scripts/sync.ts`.
-
-A page can show part of a file (`shape` in `src/lib/docs.ts`): some of its
-sections, under a title or intro written there. App pages show only Install
-and Known limits; `deploy/README.md` becomes the Requirements, macOS, Linux
-and Remote access pages. Links between docs go to the page that shows their
-target, or to the file on GitHub when no page does.
+To move or remove a page, change it in the Pley repository, and say in
+`REDIRECTS` in `src/lib/redirects.ts` where its old address goes. The build
+stops if that leads nowhere.
 
 ## Deploying to Cloudflare
 
-The site is a Worker with only static files, on two routes in the pley.media
-zone: `pley.media/docs` and `pley.media/docs/*`. Workers on routes run before
-the home page's Worker, which is on pley.media itself, so `/docs` is served
-from here and everything else from the home page. Requests for static files
-are free and don't count against the Workers request limits.
+The site is a Worker with only static files, on two routes of pley.media:
+`pley.media/docs` and `pley.media/docs/*`. The home page is another Worker, and
+gets everything else.
 
-Once: `bunx wrangler login`.
+Once: `bunx wrangler login`. Each time: `bun run deploy`.
 
-Each time: `bun run deploy`. With Cloudflare's Git integration (Workers →
-pley-docs → Settings → Build), use `bun run build` as the build command and
-`bunx wrangler deploy` as the deploy command.
+With Cloudflare's Git integration (Workers → pley-docs → Settings → Build), the
+build command is `bun run build` and the deploy command `bunx wrangler deploy`.
 
-Changes in the Pley repository reach the site only on the next build and
-deploy.
+A change in the Pley repository reaches the site with the next deploy.
