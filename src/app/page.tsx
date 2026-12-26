@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import tall from "@/assets/lighthouse-tall.webp";
+import wide from "@/assets/lighthouse-wide.webp";
 import { Beta } from "@/components/beta";
 import { Keys } from "@/components/header";
 import { ArrowIcon, platformIcon, SearchIcon } from "@/components/icons";
@@ -27,24 +29,45 @@ export default function DocsHome() {
 
   return (
     <Shell>
-      <main id="ui-content" tabIndex={-1} className="mx-auto w-full max-w-[1180px] px-4 pt-12 pb-20 sm:px-8 sm:pt-20">
-        <h1 className="text-[2.75rem] leading-none font-semibold tracking-[-0.04em] sm:text-6xl">Pley docs</h1>
-        <p className="mt-5 max-w-xl text-lg leading-relaxed text-pretty text-muted">
-          Set up Pley Media Server on your computer or NAS, and watch on your TV, phone and browser.
-        </p>
-        <button
-          type="button"
-          data-search
-          data-in-view
-          aria-haspopup="dialog"
-          className="needs-js card mt-8 flex h-14 w-full max-w-xl items-center gap-3 rounded-2xl px-5 text-left text-muted transition-colors hover:border-border-strong hover:text-fg"
+      <main id="ui-content" tabIndex={-1} className="mx-auto w-full max-w-[1180px] px-4 pt-4 pb-20 sm:px-8 sm:pt-8">
+        {/* Midnight in every theme: the words are on a night sky. */}
+        <header
+          data-theme="midnight"
+          className="relative isolate flex min-h-[32rem] flex-col overflow-hidden rounded-3xl bg-[#0b1429] px-6 pt-10 text-white sm:min-h-[27rem] sm:justify-center sm:px-12 sm:py-12"
         >
-          <SearchIcon className="size-5 shrink-0" />
-          <span className="flex-1">Search the docs</span>
-          <Keys />
-        </button>
+          <picture>
+            <source media="(width >= 40rem)" srcSet={wide.src} width={wide.width} height={wide.height} />
+            <img
+              src={tall.src}
+              width={tall.width}
+              height={tall.height}
+              alt=""
+              fetchPriority="high"
+              className="absolute inset-x-0 bottom-0 -z-10 h-auto w-full sm:inset-0 sm:h-full sm:object-cover sm:object-[70%_50%]"
+            />
+          </picture>
+          <div
+            aria-hidden
+            className="absolute inset-0 -z-10 bg-linear-to-b from-[#0b1429] from-26% via-[#0b1429]/45 via-50% to-transparent to-65% sm:bg-linear-to-r sm:from-[#070d20]/80 sm:from-0% sm:via-[#070d20]/45 sm:to-70%"
+          />
+          <h1 className="text-[2.75rem] leading-none font-semibold tracking-[-0.04em] sm:text-6xl">Pley docs</h1>
+          <p className="mt-4 max-w-md sm:max-w-sm lg:max-w-md text-lg leading-relaxed text-pretty text-white/85 sm:mt-5">
+            Set up Pley Media Server on your computer or NAS, and watch on your TV, phone and browser.
+          </p>
+          <button
+            type="button"
+            data-search
+            data-in-view
+            aria-haspopup="dialog"
+            className="needs-js mt-7 flex h-14 w-full items-center sm:max-w-sm lg:max-w-md gap-3 rounded-2xl border border-white/20 bg-[#0a1226]/70 px-5 text-left text-white/85 backdrop-blur-md transition-colors hover:border-white/40 hover:text-white sm:mt-8"
+          >
+            <SearchIcon className="size-5 shrink-0" />
+            <span className="flex-1">Search the docs</span>
+            <Keys />
+          </button>
+        </header>
 
-        <ul className="mt-12 grid gap-4 md:grid-cols-3">
+        <ul className="mt-4 grid gap-4 md:grid-cols-3">
           {START.map(({ path, title, body }) => (
             <li key={path}>
               <a href={pageHref(pageAt(path).path)} className="card group block h-full rounded-2xl p-6 transition-colors hover:border-border-strong">
