@@ -15,7 +15,7 @@
   "preview_urls": false,
   "assets": {
     "directory": "./out",
-    // Matches basePath in next.config.ts: out/index.html is /docs/, out/features/index.html is /docs/features/.
+    // Matches basePath in next.config.ts: out/index.html is /docs/, out/apps/index.html is /docs/apps/.
     "base_path": "/docs",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"

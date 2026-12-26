@@ -1,84 +1,105 @@
-import { SearchButton } from "@/components/search-button";
-import { Container } from "@/components/ui";
-import { GROUPS } from "@/lib/docs";
-import { pageHref } from "@/lib/site";
+import type { Metadata } from "next";
+import { Beta } from "@/components/beta";
+import { Keys } from "@/components/header";
+import { ArrowIcon, platformIcon, SearchIcon } from "@/components/icons";
+import { Shell } from "@/components/shell";
+import { INSTALL, START } from "@/lib/front";
+import { guide, pageAt } from "@/lib/guide";
+import { JsonLd, pageMetadata, websiteData } from "@/lib/seo";
+import { DESCRIPTION, pageHref } from "@/lib/site";
 
-/** Where to start, by what you're here to do. */
-const START = [
-  { slug: "quick-start", title: "Run your own server", body: "Install Pley, create your account and add your media." },
-  { slug: "apps", title: "Join a server", body: "Get the app for your TV, phone or computer, and sign in." },
-  { slug: "moving-from-plex", title: "Move from Plex", body: "Bring over your libraries, profiles and watch history." },
-];
+export const metadata: Metadata = {
+  ...pageMetadata({ title: "Pley docs", description: DESCRIPTION }),
+  title: { absolute: "Pley docs: install, set up and use the Pley media server" },
+};
 
-/** The install guides, one click from the front page. */
-const INSTALL = GROUPS.find((group) => group.title === "Install")?.docs ?? [];
-
-const EYEBROW = "font-mono text-xs font-medium tracking-[0.14em] text-subtle uppercase";
+const HEADING = "text-xl font-semibold tracking-[-0.02em]";
 
 /** The front page. Search leaves it out (no data-pagefind-body). */
 export default function DocsHome() {
-  return (
-    <Container className="pt-16 sm:pt-24">
-      <h1 className="text-[2.6rem] leading-none font-semibold tracking-[-0.035em] sm:text-6xl">Pley docs</h1>
-      <p className="mt-5 max-w-xl text-pretty text-lg leading-relaxed text-muted">
-        Set up Pley on your computer or NAS, then watch on your TV, phone and browser.
-      </p>
-      <div className="mt-8">
-        <SearchButton />
-      </div>
+  const { groups, pages } = guide();
+  const platforms = pages.flatMap((page) => {
+    const Icon = page.path.startsWith(INSTALL) ? platformIcon(page.path) : undefined;
+    return Icon ? [{ ...page, Icon }] : [];
+  });
 
-      <section className="mt-16">
-        <h2 className={EYEBROW}>Start here</h2>
-        <ul className="mt-5 grid gap-4 md:grid-cols-3">
-          {START.map((item) => (
-            <li key={item.slug}>
-              <a href={pageHref(item.slug)} className="card group block h-full rounded-2xl p-6 transition hover:border-line-strong">
-                <span className="flex items-center justify-between font-semibold text-fg">
-                  {item.title}
-                  <span aria-hidden className="text-subtle transition group-hover:translate-x-0.5 group-hover:text-accent">
-                    →
-                  </span>
+  return (
+    <Shell>
+      <main id="content" tabIndex={-1} className="mx-auto w-full max-w-[1180px] px-4 pt-12 pb-20 sm:px-8 sm:pt-20">
+        <h1 className="text-[2.75rem] leading-none font-semibold tracking-[-0.04em] sm:text-6xl">Pley docs</h1>
+        <p className="mt-5 max-w-xl text-lg leading-relaxed text-pretty text-muted">
+          Set up Pley Media Server on your computer or NAS, and watch on your TV, phone and browser.
+        </p>
+        <button
+          type="button"
+          data-search
+          data-in-view
+          aria-haspopup="dialog"
+          className="needs-js card mt-8 flex h-14 w-full max-w-xl items-center gap-3 rounded-2xl px-5 text-left text-muted transition-colors hover:border-border-strong hover:text-fg"
+        >
+          <SearchIcon className="size-5 shrink-0" />
+          <span className="flex-1">Search the docs</span>
+          <Keys />
+        </button>
+
+        <ul className="mt-12 grid gap-4 md:grid-cols-3">
+          {START.map(({ path, title, body }) => (
+            <li key={path}>
+              <a href={pageHref(pageAt(path).path)} className="card group block h-full rounded-2xl p-6 transition-colors hover:border-border-strong">
+                <span className="flex items-start justify-between gap-4 text-lg font-semibold tracking-[-0.015em] text-fg">
+                  {title}
+                  <ArrowIcon className="mt-[0.3125rem] size-[1.125rem] shrink-0 text-subtle transition group-hover:translate-x-0.5 group-hover:text-accent" />
                 </span>
-                <span className="mt-2 block text-sm leading-relaxed text-muted">{item.body}</span>
+                <span className="mt-2 block leading-relaxed text-pretty text-muted">{body}</span>
               </a>
             </li>
           ))}
         </ul>
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          <span className="mr-2 text-sm text-muted">Install on</span>
-          {INSTALL.map((doc) => (
-            <a
-              key={doc.slug}
-              href={pageHref(doc.slug)}
-              className="rounded-full px-3.5 py-1.5 text-sm font-medium text-fg ring-1 ring-line-strong transition ring-inset hover:bg-white/[0.05] hover:ring-accent/50"
-            >
-              {doc.label}
-            </a>
-          ))}
-        </div>
-      </section>
 
-      <section className="mt-16">
-        <h2 className={EYEBROW}>All docs</h2>
-        <div className="mt-6 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-          {GROUPS.map((group) => (
-            <div key={group.title}>
-              <h3 className="font-semibold text-fg">{group.title}</h3>
-              <ul className="mt-3 space-y-2">
-                {group.docs.map((doc) => (
-                  <li key={doc.slug}>
-                    <a href={pageHref(doc.slug)} className="text-sm text-muted transition hover:text-accent">
-                      {doc.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </section>
+        {platforms.length > 0 ? (
+          <section className="mt-14">
+            <h2 className={HEADING}>Install</h2>
+            <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {platforms.map(({ Icon, ...page }) => (
+                <li key={page.path}>
+                  <a
+                    href={pageHref(page.path)}
+                    className="card group flex h-14 items-center gap-3 rounded-xl px-4 text-[0.9375rem] font-medium text-fg transition-colors hover:border-border-strong"
+                  >
+                    <Icon className="size-5 shrink-0 text-muted transition-colors group-hover:text-accent" />
+                    <span className="truncate">{page.label}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
-      <p className="mt-16 text-sm text-subtle">Pley is in development: keep backups of your data.</p>
-    </Container>
+        <section className="mt-14">
+          <h2 className={HEADING}>All pages</h2>
+          <div className="mt-5 gap-4 sm:columns-2 lg:columns-3">
+            {groups.map((group) => (
+              <div key={group.id} id={group.id} className="card mb-4 scroll-mt-24 break-inside-avoid rounded-2xl px-6 pt-5 pb-4">
+                <h3 className="font-semibold text-fg">{group.title}</h3>
+                <ul className="mt-2">
+                  {group.pages.map((page) => (
+                    <li key={page.path}>
+                      <a
+                        href={pageHref(page.path)}
+                        className="flex min-h-11 items-center gap-2 py-1.5 text-[0.9375rem] leading-snug text-muted transition-colors hover:text-accent lg:min-h-9"
+                      >
+                        {page.label}
+                        {page.beta ? <Beta /> : null}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+      <JsonLd data={[websiteData()]} />
+    </Shell>
   );
 }

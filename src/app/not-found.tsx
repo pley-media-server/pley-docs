@@ -1,21 +1,36 @@
 import type { Metadata } from "next";
-import { Container } from "@/components/ui";
+import { SearchIcon } from "@/components/icons";
+import { Shell } from "@/components/shell";
 import { pageHref } from "@/lib/site";
 
-export const metadata: Metadata = { title: "No page here" };
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <Container className="py-32 text-center">
-      <p className="font-mono text-xs font-medium tracking-[0.14em] text-accent uppercase">404</p>
-      <h1 className="mt-4 text-4xl font-semibold tracking-[-0.035em]">There&apos;s no page here.</h1>
-      <p className="mt-4 text-muted">It may have moved. Try the search above.</p>
-      <a
-        href={pageHref()}
-        className="mt-8 inline-flex h-10 items-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-fg transition hover:bg-accent-hover"
-      >
-        All docs
-      </a>
-    </Container>
+    <Shell guess>
+      <main id="content" tabIndex={-1} className="mx-auto w-full max-w-[1180px] px-4 py-24 sm:px-8 sm:py-32">
+        <p className="text-sm font-medium text-accent">404</p>
+        <h1 className="mt-3 text-[2.25rem] leading-tight font-semibold tracking-[-0.035em] sm:text-5xl">Page not found</h1>
+        <p className="mt-4 max-w-md text-lg leading-relaxed text-muted">The page may have moved. Search for it, or look through the list of pages.</p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <button
+            type="button"
+            data-search
+            data-in-view
+            aria-haspopup="dialog"
+            className="needs-js inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+          >
+            <SearchIcon className="size-4" />
+            Search the docs
+          </button>
+          <a
+            href={pageHref()}
+            className="inline-flex h-11 items-center rounded-full bg-fg/[0.06] px-5 text-sm font-semibold text-fg ring-1 ring-fg/10 transition-colors ring-inset hover:bg-fg/[0.1]"
+          >
+            All pages
+          </a>
+        </div>
+      </main>
+    </Shell>
   );
 }

@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   // Static files in out/, indexed by Pagefind and served at pley.media/docs by Cloudflare (wrangler.jsonc).
   output: "export",
   basePath: "/docs",
-  // features/index.html, not features.html, so pages and search results share /docs/features/.
+  // apps/index.html, not apps.html, so pages and search results share /docs/apps/.
   trailingSlash: true,
   images: { unoptimized: true },
   turbopack: {
