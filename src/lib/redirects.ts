@@ -32,7 +32,8 @@ export const OLD_PAGES = [
 
 /**
  * Where each old page went: a path in docs/guide/pages.json, with a #fragment if it's now part of a page. The same
- * path means the page is still there. An empty string is the front page. A page that moves later goes here too.
+ * path means the page is still there. An empty string is the front page, and an https:// address a page outside the
+ * docs. A page that moves later goes here too.
  */
 export const REDIRECTS: Record<(typeof OLD_PAGES)[number], string> & Record<string, string> = {
   "quick-start": "quick-start",
@@ -56,7 +57,7 @@ export const REDIRECTS: Record<(typeof OLD_PAGES)[number], string> & Record<stri
   configuration: "reference/configuration",
   quality: "watch/playback",
   storage: "reference/data-folder",
-  features: "apps",
+  features: "https://pley.media/features",
   compatibility: "develop/compatibility",
   api: "develop/api",
   development: "develop/contributing",
@@ -64,6 +65,8 @@ export const REDIRECTS: Record<(typeof OLD_PAGES)[number], string> & Record<stri
   ffmpeg: "develop/contributing",
   releasing: "develop/contributing",
 };
+
+const outside = (path: string) => path.startsWith("https://");
 
 /** What's wrong with a map of redirects. `ids` answers a page's #fragments, or undefined if there's no such page. */
 export function checkRedirects(redirects: Record<string, string>, ids: (path: string) => ReadonlySet<string> | undefined) {
@@ -75,7 +78,7 @@ export function checkRedirects(redirects: Record<string, string>, ids: (path: st
       continue;
     }
     if (ids(from)) problems.push(`${from} is a page, and the redirect to ${to || "the front page"} would hide it`);
-    if (!path) continue;
+    if (!path || outside(path)) continue;
     const found = ids(path);
     if (!found) problems.push(`${from} goes to ${path}, which isn't a page`);
     else if (hash && !found.has(hash)) problems.push(`${from} goes to ${to}, and that page has no heading #${hash}`);
@@ -92,7 +95,7 @@ export function redirectLines(redirects: Record<string, string>, href: (path?: s
   return Object.entries(redirects).flatMap(([from, to]) => {
     const [path, hash] = to.split("#");
     if (path === from) return [];
-    const target = href(path) + (hash ? `#${hash}` : "");
+    const target = (outside(path) ? path : href(path)) + (hash ? `#${hash}` : "");
     return [`${href(from).slice(0, -1)} ${target} 301`, `${href(from)} ${target} 301`];
   });
 }

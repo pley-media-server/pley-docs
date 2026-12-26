@@ -61,6 +61,12 @@ describe("redirects", () => {
     ]);
   });
 
+  test("can leave the docs", () => {
+    const redirects = { features: "https://pley.media/features" };
+    expect(checkRedirects(redirects, ids)).toEqual([]);
+    expect(redirectLines(redirects, pageHref)[0]).toBe("/docs/features https://pley.media/features 301");
+  });
+
   test("cover every page the docs had", () => {
     expect(OLD_PAGES.filter((path) => !(path in REDIRECTS))).toEqual([]);
   });
