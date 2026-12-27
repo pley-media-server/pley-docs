@@ -2,6 +2,8 @@
 // it: it adds search, the drawer, the pickers and the copy buttons. Keep it small.
 import { copyButtons } from "./copy";
 import { drawer } from "./drawer";
+import { near } from "./near";
+import { pictures } from "./pictures";
 import { search } from "./search";
 import { sidebar } from "./sidebar";
 import { tables } from "./tables";
@@ -17,3 +19,5 @@ tabs();
 sections();
 tables();
 copyButtons();
+pictures();
+near();

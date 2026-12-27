@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SearchIcon } from "@/components/icons";
 import { Shell } from "@/components/shell";
+import { guide } from "@/lib/guide";
 import { pageHref } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Page not found" };
@@ -12,6 +13,19 @@ export default function NotFound() {
         <p className="text-sm font-medium text-accent">404</p>
         <h1 className="mt-3 text-[2.25rem] leading-tight font-semibold tracking-[-0.035em] sm:text-5xl">Page not found</h1>
         <p className="mt-4 max-w-md text-lg leading-relaxed text-muted">The page may have moved. Search for it, or look through the list of pages.</p>
+        {/* Every page, for src/browser/near.ts to show the ones whose addresses are like the one asked for. */}
+        <div id="ui-near" hidden className="mt-8 max-w-md">
+          <p className="text-sm font-medium text-muted">Did you mean</p>
+          <ul className="mt-2">
+            {guide().pages.map((page) => (
+              <li key={page.path} hidden>
+                <a href={pageHref(page.path)} data-path={page.path} className="inline-flex min-h-11 items-center text-lg font-medium text-accent hover:underline">
+                  {page.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
         <div className="mt-8 flex flex-wrap gap-3">
           <button
             type="button"

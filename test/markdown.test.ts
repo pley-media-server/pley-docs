@@ -130,7 +130,7 @@ describe("alerts", () => {
   test("hold more than words", async () => {
     const out = await html("> [!TIP]\n> One:\n>\n> - `a`\n");
     expect(out).toContain('callout-tip"');
-    expect(out).toContain("<li><code>a</code></li>");
+    expect(out).toContain('<li><code class="short">a</code></li>');
   });
 
   test("that GitHub wouldn't show are problems, and other quotes stay quotes", async () => {
@@ -169,8 +169,10 @@ describe("tabs", () => {
 describe("tables and code", () => {
   test("a table is in a box that scrolls, with its columns as they're aligned", async () => {
     const out = await html("| A | B |\n|---|:-:|\n| [x](../install/docker.md) | 2 |");
-    expect(out).toStartWith('<div class="table-box"><div class="table-scroll"><table>');
-    expect(out).toContain('<td align="center">2</td>');
+    expect(out).toStartWith('<div class="table-box"><div class="table-scroll"><table role="table">');
+    // On a phone a row is a list: its cells say their column, and keep what they are for screen readers.
+    expect(out).toContain('<td align="center" role="cell" data-label="B">2</td>');
+    expect(out).toContain('<th role="columnheader">A</th>');
     expect(out).toContain('<a href="/docs/install/docker/">x</a>');
   });
 
@@ -178,7 +180,7 @@ describe("tables and code", () => {
     const out = await html('```yaml title="compose.yaml"\nimage: pley # latest\n```');
     expect(out).toContain('<figure class="code titled"><figcaption>compose.yaml</figcaption>');
     expect(out).toContain('data-copy="code"');
-    expect(out).toContain('<pre tabindex="0" data-language="yaml">');
+    expect(out).toContain('<pre data-language="yaml">');
     expect(out).toContain('<span class="c"># latest</span>');
     expect(out).not.toContain("style=");
   });

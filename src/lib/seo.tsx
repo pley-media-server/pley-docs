@@ -55,7 +55,13 @@ export function articleData({ path, title, description, updated, crumbs }: About
     },
     {
       "@type": "BreadcrumbList",
-      itemListElement: crumbs.map((crumb, index) => ({ "@type": "ListItem", position: index + 1, name: crumb.name, item: SITE_URL + crumb.href })),
+      // A group of pages has no page of its own, only a place on the front page.
+      itemListElement: crumbs.map((crumb, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: crumb.name,
+        ...(crumb.href.includes("#") ? {} : { item: SITE_URL + crumb.href }),
+      })),
     },
   ];
 }

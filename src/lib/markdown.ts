@@ -363,6 +363,7 @@ export async function renderMarkdown(parsed: Parsed, resolver: Resolver): Promis
       );
       return SKIP;
     } else if (node.tagName === "table" && parent && index !== undefined) {
+      labelCells(node);
       parent.children[index] = element("div", { className: ["table-box"] }, element("div", { className: ["table-scroll"] }, node));
       // Its cells can hold links, so they're still visited, from inside the box.
       return;
@@ -376,6 +377,7 @@ export async function renderMarkdown(parsed: Parsed, resolver: Resolver): Promis
       );
       return SKIP;
     } else if (node.tagName === "code" && parent && index !== undefined && !isElement(parent as Element, "a")) {
+      if (toString(node).length <= SHORT) node.properties.className = ["short"];
       const href = resolver.code?.(toString(node));
       if (href) parent.children[index] = element("a", { href }, node);
       return SKIP;
@@ -387,6 +389,30 @@ export async function renderMarkdown(parsed: Parsed, resolver: Resolver): Promis
   });
   await Promise.all(work);
   return stringifier.stringify(tree);
+}
+
+/** A name written as code stays on one line up to this many characters. */
+const SHORT = 24;
+
+/**
+ * What a table needs to be a list of rows on a phone (src/app/prose.css): each cell carries its column's name, and the
+ * roles that `display: block` takes away.
+ */
+function labelCells(table: Element) {
+  table.properties.role = "table";
+  let labels: string[] = [];
+  visit(table, "element", (node) => {
+    if (node.tagName === "thead" || node.tagName === "tbody") node.properties.role = "rowgroup";
+    if (node.tagName !== "tr") return;
+    node.properties.role = "row";
+    const cells = node.children.filter((child) => isElement(child, "th", "td")) as Element[];
+    const head = cells.every((cell) => cell.tagName === "th");
+    if (head) labels = cells.map((cell) => toString(cell).trim());
+    cells.forEach((cell, at) => {
+      cell.properties.role = head ? "columnheader" : "cell";
+      if (!head && at > 0 && labels[at]) cell.properties.dataLabel = labels[at];
+    });
+  });
 }
 
 function hasLink(node: Element) {
@@ -404,7 +430,7 @@ async function codeBlock(code: Element) {
     ?.slice("language-".length);
   const title = code.properties.dataTitle;
   const lines = await highlight(toString(code).replace(/\n$/, ""), language);
-  const block = element("pre", { tabIndex: 0, ...(language ? { dataLanguage: language } : {}) }, element("code", {}, ...lines));
+  const block = element("pre", { ...(language ? { dataLanguage: language } : {}) }, element("code", {}, ...lines));
   const copy = element("button", { type: "button", className: ["copy"], dataCopy: "code", dataPagefindIgnore: "" }, text("Copy"));
   if (!title) return element("div", { className: ["code"] }, block, copy);
   return element("figure", { className: ["code", "titled"] }, element("figcaption", {}, text(String(title))), text("\n"), copy, block);

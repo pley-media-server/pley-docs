@@ -4,6 +4,7 @@
 @import "./prose.css";
 @import "./code.css";
 @import "./reference.css";
+@import "./print.css";
 
 /*
  * The docs draw in Pley's own tokens, as the home page does (src/app/globals.css in its repository). These name them

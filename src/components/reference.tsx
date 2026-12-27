@@ -34,17 +34,17 @@ async function Words({ children, api, className = "prose" }: { children?: string
   const wrong = [...parsed.problems, ...(await checkLinks(parsed, resolver))];
   if (wrong.length > 0) throw new Error(`The API's description: ${wrong.map(({ message }) => message).join(", ")}, in:\n${children}`);
   const html = await renderMarkdown(parsed, resolver);
-  return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div className={className} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 async function Code({ title, language, children }: { title: string; language: string; children: string }) {
   return (
-    <figure className="code titled" data-pagefind-ignore>
+    <figure className="code titled" data-pagefind-ignore suppressHydrationWarning>
       <figcaption>{title}</figcaption>
       <button type="button" className="copy" data-copy="code">
         Copy
       </button>
-      <pre tabIndex={0} data-language={language}>
+      <pre data-language={language} suppressHydrationWarning>
         <code dangerouslySetInnerHTML={{ __html: await highlightHtml(children, language) }} />
       </pre>
     </figure>
@@ -276,79 +276,86 @@ async function OperationEntry({ operation, api }: { operation: Operation; api: R
           <span>Copy link</span>
         </button>
       </div>
-      <Words api={api}>{description}</Words>
-      <p className="access">
-        <Access security={security} />
-      </p>
+      <div className="operation-body">
+        <div className="about">
+          <Words api={api}>{description}</Words>
+          <p className="access">
+            <Access security={security} />
+          </p>
 
-      {parameters.length > 0 ? (
-        <>
-          <h3>Parameters</h3>
+          {parameters.length > 0 ? (
+            <>
+              <h3>Parameters</h3>
+              <ul className="fields">
+                {parameters.map((parameter) => (
+                  <Field
+                    key={`${parameter.in} ${parameter.name}`}
+                    name={parameter.name}
+                    note={PLACES[parameter.in]}
+                    required={parameter.required}
+                    schema={parameter.schema ?? {}}
+                    description={parameter.description}
+                    api={api}
+                  />
+                ))}
+              </ul>
+            </>
+          ) : null}
+
+          {body ? (
+            <>
+              <h3>Body</h3>
+              <Words api={api}>{body.description}</Words>
+              {Object.entries(body.content).map(([type, { schema }], index) => (
+                <Body key={type} type={type} note={index > 0 ? "or" : body.required ? "required" : ""} schema={schema} api={api} />
+              ))}
+            </>
+          ) : null}
+
+          <h3>Answers</h3>
           <ul className="fields">
-            {parameters.map((parameter) => (
-              <Field
-                key={`${parameter.in} ${parameter.name}`}
-                name={parameter.name}
-                note={PLACES[parameter.in]}
-                required={parameter.required}
-                schema={parameter.schema ?? {}}
-                description={parameter.description}
-                api={api}
-              />
-            ))}
+            {responses.map(({ status, description: words, headers, content }) => {
+              const [kind, one] = Object.entries(content)[0] ?? [];
+              const schema = one?.schema && follow(one.schema, api);
+              const { name, inside } = schema ? describe(schema, api) : { name: undefined, inside: undefined };
+              const kinds = Object.keys(content);
+              return (
+                <li key={status}>
+                  <p className="field">
+                    {status === "default" ? <strong>Any error</strong> : <code>{status}</code>}{" "}
+                    <span className="type">{kind === "application/json" ? name : kinds.map((one) => one.replace("/*", " of any type")).join(", ")}</span>
+                  </p>
+                  {/* What errors look like is on the first page, once. */}
+                  {status === "default" && api.objects.includes(refName(schema?.$ref ?? "")) ? null : <Words api={api}>{words}</Words>}
+                  {kind === "application/json" && inside ? <Inside of="the answer" schema={inside} api={api} /> : null}
+                  {Object.keys(headers).length > 0 ? (
+                    <ul className="fields">
+                      {Object.entries(headers).map(([header, { schema: value = {}, description: about }]) => (
+                        <Field key={header} name={header} note="a header" schema={value} description={about} api={api} />
+                      ))}
+                    </ul>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
-        </>
-      ) : null}
 
-      {body ? (
-        <>
-          <h3>Body</h3>
-          <Words api={api}>{body.description}</Words>
-          {Object.entries(body.content).map(([type, { schema }], index) => (
-            <Body key={type} type={type} note={index > 0 ? "or" : body.required ? "required" : ""} schema={schema} api={api} />
-          ))}
-        </>
-      ) : null}
-
-      {curl ? (
-        <Code title="Request" language="sh">
-          {curl}
-        </Code>
-      ) : null}
-
-      <h3>Answers</h3>
-      <ul className="fields">
-        {responses.map(({ status, description: words, headers, content }) => {
-          const [kind, one] = Object.entries(content)[0] ?? [];
-          const schema = one?.schema && follow(one.schema, api);
-          const { name, inside } = schema ? describe(schema, api) : { name: undefined, inside: undefined };
-          const kinds = Object.keys(content);
-          return (
-            <li key={status}>
-              <p className="field">
-                {status === "default" ? <strong>Any error</strong> : <code>{status}</code>}{" "}
-                <span className="type">{kind === "application/json" ? name : kinds.map((one) => one.replace("/*", " of any type")).join(", ")}</span>
-              </p>
-              {/* What errors look like is on the first page, once. */}
-              {status === "default" && api.objects.includes(refName(schema?.$ref ?? "")) ? null : <Words api={api}>{words}</Words>}
-              {kind === "application/json" && inside ? <Inside of="the answer" schema={inside} api={api} /> : null}
-              {Object.keys(headers).length > 0 ? (
-                <ul className="fields">
-                  {Object.entries(headers).map(([header, { schema: value = {}, description: about }]) => (
-                    <Field key={header} name={header} note="a header" schema={value} description={about} api={api} />
-                  ))}
-                </ul>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-
-      {answer ? (
-        <Code title={`Answer, ${answer.status}`} language="json">
-          {answer.json}
-        </Code>
-      ) : null}
+        </div>
+        {curl || answer ? (
+          <div className="samples">
+            {curl ? (
+              <Code title="Request" language="sh">
+                {curl}
+              </Code>
+            ) : null}
+            {answer ? (
+              <Code title={`Answer, ${answer.status}`} language="json">
+                {answer.json}
+              </Code>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }
@@ -437,7 +444,7 @@ export function ReferencePage({ path, api }: { path: string; api: Reference }) {
       ];
   return (
     <Shell groups={navigation()} active={path}>
-      <main id="ui-content" tabIndex={-1} className="column">
+      <main id="ui-content" tabIndex={-1} className={area ? "column wide" : "column"}>
         <TopRow crumbs={above}>
           <a href={OPENAPI_HREF} className={`-mr-3 shrink-0 print:hidden ${BUTTON}`}>
             OpenAPI file

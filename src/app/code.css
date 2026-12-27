@@ -47,6 +47,14 @@
   .prose a > code {
     color: inherit;
   }
+  /* A name that breaks across lines keeps its box closed on both. */
+  .prose :not(pre) > code {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .prose code.short {
+    white-space: nowrap;
+  }
   /* A table's columns are as wide as the names in them: PLEY_LOG isn't cut in two. */
   .prose td code {
     white-space: nowrap;
@@ -58,6 +66,11 @@
     border: 1px solid var(--color-border);
     border-radius: 0.875rem;
     background: var(--color-surface);
+  }
+  /* The button has a column of its own, so it never covers the code. */
+  .code:not(.titled) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .code pre {
     padding: 0.9375rem 1.125rem;
@@ -97,14 +110,10 @@
   }
 
   .code .copy {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
     height: 2.25rem;
+    margin: 0.375rem 0.375rem 0 0;
     padding: 0 0.75rem;
     border-radius: 0.625rem;
-    /* The end of a long line passes behind it. */
-    background: var(--color-surface);
     color: var(--color-muted);
     font-size: 0.8125rem;
     font-weight: 500;
@@ -128,29 +137,20 @@
     overflow-wrap: anywhere;
   }
   .code.titled .copy {
+    position: absolute;
     top: 0.25rem;
     right: 0.25rem;
-    background: none;
+    margin: 0;
   }
   @media (width < 64rem), (pointer: coarse) {
     .code .copy {
-      top: 0.25rem;
-      right: 0.25rem;
       min-width: 2.75rem;
       height: 2.75rem;
+      margin: 0.25rem 0.25rem 0 0;
     }
     .code.titled .copy {
       top: 0;
       right: 0;
-    }
-  }
-  /* With a mouse, a block without a title keeps the button out of the way until it's wanted. */
-  @media (width >= 64rem) and (hover: hover) {
-    .code:not(.titled) .copy {
-      opacity: 0;
-    }
-    .code:is(:hover, :focus-within) .copy {
-      opacity: 1;
     }
   }
 }

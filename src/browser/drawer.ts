@@ -19,6 +19,12 @@ export function drawer() {
     dialog.showModal();
     find("[aria-current]", nav)?.scrollIntoView({ block: "center" });
   });
+  // A link that is a button answers the space bar too.
+  button.addEventListener("keydown", (event) => {
+    if (event.key !== " ") return;
+    event.preventDefault();
+    button.click();
+  });
   dialog.addEventListener("close", () => home.prepend(nav));
   dialog.addEventListener("click", ({ target }) => {
     // The dialog itself is only pressed outside its panel.

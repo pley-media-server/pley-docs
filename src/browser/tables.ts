@@ -1,8 +1,11 @@
 import { findAll } from "./dom";
 
-/** Says on a table's box (src/app/prose.css) on which side there is more of it, and lets the arrow keys scroll it. */
+/**
+ * Tables and code that are wider than the page: the arrow keys scroll them, and a table's box says on which side there
+ * is more (src/app/prose.css).
+ */
 export function tables() {
-  const boxes = findAll(".table-scroll");
+  const boxes = findAll(".table-scroll, .code pre");
   if (boxes.length === 0) return;
   const measure = (box: HTMLElement) => {
     const wide = box.scrollWidth > box.clientWidth + 1;
@@ -12,10 +15,10 @@ export function tables() {
     if (wide) box.tabIndex = 0;
     else box.removeAttribute("tabindex");
   };
-  const sizes = new ResizeObserver((entries) => entries.forEach(({ target }) => measure(target.closest<HTMLElement>(".table-scroll")!)));
+  const sizes = new ResizeObserver((entries) => entries.forEach(({ target }) => measure(target.closest<HTMLElement>(".table-scroll, pre")!)));
   for (const box of boxes) {
     sizes.observe(box);
-    // The table gets narrower or wider than its box by itself when the page's font arrives.
+    // What is inside gets narrower or wider than its box by itself when the page's font arrives.
     if (box.firstElementChild) sizes.observe(box.firstElementChild);
     box.addEventListener("scroll", () => measure(box), { passive: true });
   }

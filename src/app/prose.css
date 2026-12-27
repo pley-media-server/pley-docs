@@ -136,9 +136,52 @@
   }
   .prose img {
     display: block;
+    width: auto;
     height: auto;
+    max-height: 38rem;
     margin-inline: auto;
+    border: 1px solid var(--color-border);
     border-radius: 0.875rem;
+  }
+  /* A step's picture stands apart from the next step. */
+  .prose li:has(> p:last-child > .picture:last-child) + li {
+    margin-top: 1.15em;
+  }
+
+  /* A picture opened from the page, at its full size (src/browser/pictures.ts). */
+  .viewer {
+    max-width: none;
+    max-height: none;
+    width: 100vw;
+    height: 100dvh;
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: transparent;
+    cursor: zoom-out;
+  }
+  .viewer::backdrop {
+    background: rgb(0 0 0 / 0.86);
+  }
+  .viewer[open] {
+    display: grid;
+    place-items: safe center;
+  }
+  .viewer img {
+    max-width: none;
+    padding: 4rem 1rem 1.5rem;
+  }
+  .viewer button {
+    position: fixed;
+    top: max(0.75rem, env(safe-area-inset-top));
+    right: 0.75rem;
+    height: 2.75rem;
+    padding: 0 1.125rem;
+    border-radius: 999px;
+    background: rgb(20 24 30 / 0.92);
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 500;
   }
 
   /* GitHub's alerts. Each has its color, its icon and its name. */
@@ -385,25 +428,71 @@
     text-align: right;
   }
 
-  @media print {
-    .tablist,
-    .sidebar,
-    .toc,
-    .toc-box,
-    .copy {
+  /* On a phone each row is a block: its first cell is the title, and the others follow with their column's name. */
+  @media (width < 40rem) {
+    .table-box::before,
+    .table-box::after {
       display: none;
     }
-    .tabpanel {
+    .prose :is(table, tbody, tr, td) {
       display: block;
-      content-visibility: visible;
     }
-    .tabpanel::before {
-      content: attr(data-name);
+    .prose thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .prose tr {
+      padding: 0.75rem 1rem 0.8125rem;
+    }
+    .prose tbody tr + tr {
+      border-top: 1px solid var(--color-border);
+    }
+    .prose tbody tr + tr td {
+      border-top: 0;
+    }
+    .prose :is(td, td:first-child, td:last-child:not([align])) {
+      min-width: 0;
+      padding: 0;
+      text-align: left;
+    }
+    .prose td:empty {
+      display: none;
+    }
+    .prose td:first-child {
+      color: var(--color-fg);
       font-weight: 600;
     }
-    .prose :is(pre, .table-scroll) {
-      overflow: visible;
-      white-space: pre-wrap;
+    .prose td + td {
+      margin-top: 0.25rem;
+    }
+    .prose td code {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .prose tr:has(> :nth-child(3)) td + td::before {
+      content: attr(data-label);
+      margin-right: 0.5rem;
+      color: var(--color-subtle);
+      font-size: 0.8125rem;
+    }
+    /* What each app can do: two columns of a name and a mark. */
+    .prose tr:has(> :nth-child(6)) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.125rem 1.25rem;
+    }
+    .prose tr:has(> :nth-child(6)) td:first-child {
+      grid-column: 1 / -1;
+    }
+    .prose tr:has(> :nth-child(6)) td + td {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: 0;
+      text-align: right;
     }
   }
 }

@@ -6,7 +6,7 @@ import { find, findAll } from "./dom";
 // build. Pagefind is only downloaded when someone opens the dialog.
 
 type Section = { title: string; url: string; excerpt: string };
-type Page = { url: string; excerpt: string; meta: { title: string; /** An API page's own title, which counts for less. */ name?: string; group?: string }; sub_results: Section[] };
+type Page = { url: string; excerpt: string; meta: { title: string; /** An API page's own title, which counts for less. */ name?: string; group?: string; keywords?: string }; sub_results: Section[] };
 type Pagefind = {
   options(options: Record<string, unknown>): Promise<void>;
   init(): Promise<void>;
@@ -16,6 +16,39 @@ type Pagefind = {
 
 const PAGES = 8;
 const SECTIONS = 3;
+
+const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** Whether a page has a word that begins as one of the query's does: its first three letters, or all of a shorter one. */
+function answers(page: Page, query: string) {
+  const marked = [page, ...page.sub_results].flatMap(({ excerpt }) => [...excerpt.matchAll(/<mark>(.*?)<\/mark>/g)].map((match) => match[1]));
+  const words = wordsOf([...marked, page.meta.title, page.meta.name, page.meta.keywords].join(" "));
+  return wordsOf(query).some((typed) => words.some((word) => word.startsWith(typed.slice(0, 3))));
+}
+
+/**
+ * Pagefind's own HTML: some of the page's words, escaped, with <mark> around the ones searched for. It can open with
+ * the section's title, which is already above it, and it stops at a number of words.
+ */
+function fillExcerpt(span: HTMLElement, excerpt: string, title: string) {
+  span.innerHTML = excerpt;
+  if ((span.textContent ?? "").startsWith(`${title}. `)) {
+    const range = document.createRange();
+    range.setStart(span, 0);
+    let left = title.length + 2;
+    const texts = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const text = texts.currentNode as Text;
+      if (text.length >= left) {
+        range.setEnd(text, left);
+        break;
+      }
+      left -= text.length;
+    }
+    range.deleteContents();
+  } else if (/^[\p{Ll}\p{N},;:)]/u.test(span.textContent ?? "")) span.prepend("… ");
+  if (!/[.!?:]$/.test((span.textContent ?? "").trim())) span.append(" …");
+}
 
 export function search() {
   const dialog = find<HTMLDialogElement>("#ui-search");
@@ -32,7 +65,7 @@ export function search() {
       const loaded = (await import(address)) as Pagefind;
       // A page's extra words (`keywords` in pages.json) count for more than its text, and for half as much as its title.
       // The API reference's titles are in `name` (src/components/reference.tsx), so the guide's pages come first.
-      await loaded.options({ baseUrl: `${BASE_PATH}/`, excerptLength: 18, ranking: { metaWeights: { title: 5, keywords: 2.5, name: 1.5, group: 0 } } });
+      await loaded.options({ baseUrl: `${BASE_PATH}/`, excerptLength: 18, ranking: { metaWeights: { title: 5, keywords: 4, name: 1.5, group: 0 } } });
       await loaded.init();
       return loaded;
     })());
@@ -65,13 +98,16 @@ export function search() {
     if (!query) {
       shown = "";
       (list as HTMLElement).innerHTML = start;
+      mark(undefined);
       say("");
       return;
     }
     try {
       const found = await (await load()).debouncedSearch(withoutSmallWords(query), {}, 120);
       if (!found) return;
-      const pages = await Promise.all(found.results.slice(0, PAGES).map((result) => result.data()));
+      const first = await Promise.all(found.results.slice(0, PAGES).map((result) => result.data()));
+      // For a word it doesn't have, Pagefind looks for its first letters, down to one.
+      const pages = first.filter((page) => answers(page, query));
       if ((input as HTMLInputElement).value.trim() !== query) return;
       shown = query;
       let count = 0;
@@ -89,8 +125,11 @@ export function search() {
       );
       (list as HTMLElement).scrollTop = 0;
       mark(options()[0], false);
-      const total = found.results.length;
-      say(total === 0 ? `Nothing found for “${query}”` : total === 1 ? "1 page" : `${total} pages`, total === 0);
+      const total = pages.length < first.length ? pages.length : found.results.length;
+      say(
+        total === 0 ? `Nothing found for “${query}”` : total === 1 ? "1 page" : total > pages.length ? `The first ${pages.length} of ${total} pages` : `${total} pages`,
+        total === 0,
+      );
     } catch {
       (list as HTMLElement).replaceChildren();
       say("Search isn't available here. It needs the built site.", true);
@@ -118,14 +157,18 @@ export function search() {
     };
     add("result-title", (span) => (span.textContent = title));
     if (group) add("result-group", (span) => (span.textContent = group));
-    // Pagefind's own HTML: the page's words, escaped, with <mark> around the ones searched for. It opens with the
-    // section's title, which is already above it.
-    if (excerpt) add("result-text", (span) => (span.innerHTML = excerpt.startsWith(`${title}. `) ? excerpt.slice(title.length + 2) : excerpt));
+    if (excerpt) add("result-text", (span) => fillExcerpt(span, excerpt, title));
     return link;
   }
 
   input.addEventListener("input", () => void run());
   dialog.addEventListener("keydown", (event) => {
+    // A search box clears itself on the first Escape, and closes on the second.
+    if (event.key === "Escape") {
+      event.preventDefault();
+      dialog.close();
+      return;
+    }
     const all = options();
     const at = all.findIndex((link) => link.getAttribute("aria-selected") === "true");
     if (event.key === "ArrowDown") mark(all[(at + 1) % all.length]);

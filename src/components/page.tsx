@@ -15,7 +15,7 @@ export type Crumb = { name: string; href: string };
 /** The pages above this one, and beside them what the page offers, such as its copy button. */
 export function TopRow({ crumbs, children }: { crumbs: Crumb[]; children?: ReactNode }) {
   return (
-    <div className="flex min-h-11 items-center justify-between gap-4 lg:min-h-9">
+    <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 lg:min-h-9">
       <nav aria-label="Breadcrumbs" className="min-w-0 text-sm text-muted">
         <ol className="flex flex-wrap items-center gap-x-2">
           {crumbs.map((crumb, index) => (

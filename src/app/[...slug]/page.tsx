@@ -73,7 +73,8 @@ export default async function DocPage({ params }: PageProps<"/[...slug]">) {
           <div data-pagefind-ignore>
             <TocBox headings={page.headings} />
           </div>
-          <div className="prose mt-6" dangerouslySetInnerHTML={{ __html: page.html }} />
+          {/* src/browser changes it before React looks, in development. The built pages have no React. */}
+          <div className="prose mt-6" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: page.html }} />
         </article>
         {page.html.includes('role="tablist"') ? <script dangerouslySetInnerHTML={{ __html: TABS_SCRIPT }} /> : null}
 

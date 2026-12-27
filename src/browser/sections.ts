@@ -18,6 +18,12 @@ export function sections() {
 
   let current = -1;
   let waiting = false;
+  // A section someone went to by its link stays marked until they scroll: near the page's end, it can't reach the top.
+  let chosen = -1;
+  const choose = () => {
+    chosen = location.hash ? links.findIndex((link) => link.hash === location.hash) : -1;
+    soon();
+  };
   const mark = () => {
     waiting = false;
     if (!toc.offsetParent) return; // hidden on smaller screens
@@ -25,7 +31,8 @@ export function sections() {
     let at = tops.findLastIndex((top) => top < TOP);
     // The page's last sections never reach the top: over its last screen, the line goes down to meet them.
     const left = document.documentElement.scrollHeight - innerHeight - scrollY;
-    if (left < innerHeight && !(tops[at] > 0)) at = tops.findLastIndex((top) => top < innerHeight - (left / innerHeight) * (innerHeight - TOP));
+    if (chosen !== -1) at = chosen;
+    else if (left < innerHeight && !(tops[at] > 0)) at = tops.findLastIndex((top) => top < innerHeight - (left / innerHeight) * (innerHeight - TOP));
     if (at === current) return;
     links[current]?.removeAttribute("aria-current");
     links[at]?.setAttribute("aria-current", "true");
@@ -42,5 +49,13 @@ export function sections() {
   };
   addEventListener("scroll", soon, { passive: true });
   addEventListener("resize", soon);
-  mark();
+  addEventListener("hashchange", choose);
+  toc.addEventListener("click", ({ target }) => {
+    const link = (target as Element).closest("a");
+    if (link && link.hash === location.hash) choose(); // no hashchange for a second press
+  });
+  for (const kind of ["wheel", "touchmove", "keydown", "pointerdown"]) {
+    addEventListener(kind, (event) => (event as KeyboardEvent).key !== "Enter" && !toc.contains(event.target as Node) && (chosen = -1), { passive: true });
+  }
+  choose();
 }

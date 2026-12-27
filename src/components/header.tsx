@@ -21,10 +21,11 @@ export function Header({ menu }: { menu: boolean }) {
           <a href={SITE_URL} className="flex h-11 items-center rounded-lg" aria-label="Pley home page">
             <Logo id="ui-logo-header" />
           </a>
-          <span aria-hidden className="mx-3 h-5 w-px bg-border-strong" />
+          {/* With very large text on a phone there is room for one of the two. */}
+          <span aria-hidden className="mx-3 h-5 w-px bg-border-strong max-[17rem]:hidden" />
           <a
             href={pageHref()}
-            className="flex h-11 items-center rounded-lg text-[1.05rem] font-medium tracking-[-0.015em] text-muted transition-colors hover:text-fg"
+            className="flex h-11 items-center rounded-lg text-[1.05rem] font-medium tracking-[-0.015em] text-muted transition-colors hover:text-fg max-[17rem]:hidden"
           >
             Docs
           </a>
@@ -47,7 +48,7 @@ export function Header({ menu }: { menu: boolean }) {
           </a>
           <button type="button" popoverTarget="ui-themes" aria-label="Theme" className={`needs-js ${ROUND}`}>
             {/* The theme's own colors, as on the home page's button. */}
-            <span aria-hidden className="theme-disc size-[1.15rem] rounded-full ring-1 ring-fg/25" />
+            <span aria-hidden className="theme-disc size-[1.15rem] rounded-full ring-1 ring-fg/25 forced-color-adjust-none" />
           </button>
           <ThemePicker />
         </div>
@@ -60,10 +61,10 @@ export function Header({ menu }: { menu: boolean }) {
 export function Keys() {
   return (
     <span aria-hidden className="flex gap-1 font-sans text-[0.6875rem] font-medium text-subtle pointer-coarse:hidden">
-      <kbd className="flex h-5 min-w-5 items-center justify-center rounded border border-border px-1" data-ctrl="">
+      <kbd className="flex h-5 min-w-5 items-center justify-center rounded border border-current/35 px-1 font-sans" data-ctrl="">
         Ctrl
       </kbd>
-      <kbd className="flex h-5 min-w-5 items-center justify-center rounded border border-border px-1">K</kbd>
+      <kbd className="flex h-5 min-w-5 items-center justify-center rounded border border-current/35 px-1 font-sans">K</kbd>
     </span>
   );
 }
