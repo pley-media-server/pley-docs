@@ -35,8 +35,9 @@ export function ThemePicker() {
           {[{ id: "", name: "The theme's own" }, ...ACCENTS].map((accent) => (
             <label key={accent.id} title={accent.name} className="swatch flex size-11 cursor-pointer items-center justify-center rounded-full">
               <input type="radio" name="accent" value={accent.id} defaultChecked={!accent.id} className="sr-only" aria-label={accent.name} />
-              {/* Colored by the theme's own CSS, so the swatch is the color the page will have. */}
-              <span data-accent={accent.id || "own"} aria-hidden className="flex size-6 items-center justify-center rounded-full text-accent-fg ring-1 ring-fg/20">
+              {/* Colored by the theme's own CSS, so the swatch is the color the page will have; the theme script names the theme
+                  on it, before React looks at the page in `next dev`. */}
+              <span data-accent={accent.id || "own"} suppressHydrationWarning aria-hidden className="flex size-6 items-center justify-center rounded-full text-accent-fg ring-1 ring-fg/20">
                 <CheckIcon className="size-3.5" />
               </span>
             </label>
