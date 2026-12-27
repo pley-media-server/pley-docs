@@ -1,15 +1,21 @@
 import type { ReactNode } from "react";
 import {
+  siAndroid,
   siApple,
   siDiscord,
   siDocker,
   siGithub,
+  siGoogletv,
   siHomeassistant,
+  siKodi,
   siKubernetes,
+  siLg,
   siLinux,
   siProxmox,
   siQnap,
   siRaspberrypi,
+  siRoku,
+  siSamsung,
   siTruenas,
   siUnraid,
 } from "simple-icons";
@@ -97,3 +103,16 @@ const PLATFORMS: Record<string, (props: Props) => ReactNode> = {
 
 /** An install page's mark, by the last part of its path. Undefined for pages that aren't a platform's. */
 export const platformIcon = (path: string) => PLATFORMS[path.split("/").at(-1) ?? ""];
+
+/** The platforms with an app, for the front page's row of logos. A wide mark is drawn larger, to look as big as the others. */
+export const APPS: { path: string; name: string; size: string; Icon: (props: Props) => ReactNode }[] = [
+  { path: "apps/android-tv", name: "Android TV", size: "size-6", Icon: brand(siGoogletv.path) },
+  { path: "apps/samsung", name: "Samsung TV", size: "size-16", Icon: brand(siSamsung.path) },
+  { path: "apps/lg", name: "LG TV", size: "size-11", Icon: brand(siLg.path) },
+  { path: "apps/roku", name: "Roku", size: "size-14", Icon: brand(siRoku.path) },
+  { path: "apps/kodi", name: "Kodi", size: "size-6", Icon: brand(siKodi.path) },
+  { path: "apps/android", name: "Android", size: "size-7", Icon: brand(siAndroid.path) },
+  { path: "apps/desktop", name: "Windows", size: "size-6", Icon: PLATFORMS.windows },
+  { path: "apps/desktop", name: "macOS", size: "size-6", Icon: PLATFORMS.macos },
+  { path: "apps/desktop", name: "Linux", size: "size-6", Icon: PLATFORMS.linux },
+];

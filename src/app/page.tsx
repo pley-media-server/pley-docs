@@ -3,7 +3,7 @@ import tall from "@/assets/lighthouse-tall.webp";
 import wide from "@/assets/lighthouse-wide.webp";
 import { Beta } from "@/components/beta";
 import { Keys } from "@/components/header";
-import { ArrowIcon, platformIcon, SearchIcon } from "@/components/icons";
+import { APPS, ArrowIcon, platformIcon, SearchIcon } from "@/components/icons";
 import { Shell } from "@/components/shell";
 import { INSTALL, START } from "@/lib/front";
 import { guide, pageAt } from "@/lib/guide";
@@ -67,7 +67,25 @@ export default function DocsHome() {
           </button>
         </header>
 
-        <ul className="mt-4 grid gap-4 md:grid-cols-3">
+        <nav aria-label="Apps" className="mt-6 sm:mt-8">
+          <ul className="flex flex-wrap justify-center gap-y-3 lg:justify-between">
+            {APPS.map(({ path, name, size, Icon }) => (
+              <li key={name} className="w-1/5 max-[350px]:w-1/3 sm:w-[5.5rem]">
+                <a
+                  href={pageHref(pageAt(path).path)}
+                  className="group flex flex-col items-center gap-1.5 rounded-xl py-1.5 text-muted transition-colors hover:text-fg"
+                >
+                  <span className="flex h-8 items-center justify-center">
+                    <Icon className={size} />
+                  </span>
+                  <span className="text-[0.6875rem] whitespace-nowrap text-subtle sm:text-xs transition-colors group-hover:text-fg">{name}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <ul className="mt-6 sm:mt-8 grid gap-4 md:grid-cols-3">
           {START.map(({ path, title, body }) => (
             <li key={path}>
               <a href={pageHref(pageAt(path).path)} className="card group block h-full rounded-2xl p-6 transition-colors hover:border-border-strong">
