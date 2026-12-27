@@ -68,17 +68,16 @@ export default function DocsHome() {
         </header>
 
         <nav aria-label="Apps" className="mt-6 sm:mt-8">
-          <ul className="flex flex-wrap justify-center gap-y-3 lg:justify-between">
+          <ul className="flex flex-wrap items-center justify-center gap-y-3 lg:justify-between lg:px-4">
             {APPS.map(({ path, name, size, Icon }) => (
-              <li key={name} className="w-1/5 max-[350px]:w-1/3 sm:w-[5.5rem]">
+              <li key={name} className="w-1/5 sm:w-auto">
                 <a
                   href={pageHref(pageAt(path).path)}
-                  className="group flex flex-col items-center gap-1.5 rounded-xl py-1.5 text-muted transition-colors hover:text-fg"
+                  aria-label={name}
+                  title={name}
+                  className="flex h-12 items-center justify-center rounded-xl text-subtle transition-colors hover:text-fg sm:px-3"
                 >
-                  <span className="flex h-8 items-center justify-center">
-                    <Icon className={size} />
-                  </span>
-                  <span className="text-[0.6875rem] whitespace-nowrap text-subtle sm:text-xs transition-colors group-hover:text-fg">{name}</span>
+                  <Icon className={size} />
                 </a>
               </li>
             ))}
