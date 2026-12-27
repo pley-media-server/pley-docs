@@ -5,7 +5,7 @@ import { find, findAll } from "./dom";
 // The search dialog (src/components/search.tsx) over Pagefind's index, which `pagefind --site out` writes after a
 // build. Pagefind is only downloaded when someone opens the dialog.
 
-type Section = { title: string; url: string; excerpt: string };
+type Section = { title: string; url: string; excerpt: string; weighted_locations: { balanced_score: number }[] };
 type Page = { url: string; excerpt: string; meta: { title: string; /** An API page's own title, which counts for less. */ name?: string; group?: string; keywords?: string }; sub_results: Section[] };
 type Pagefind = {
   options(options: Record<string, unknown>): Promise<void>;
@@ -16,6 +16,9 @@ type Pagefind = {
 
 const PAGES = 8;
 const SECTIONS = 3;
+
+/** How well a section matches: Pagefind lists a page's sections in the page's order. */
+const score = (section: Section) => section.weighted_locations.reduce((sum, { balanced_score }) => sum + balanced_score, 0);
 
 const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
@@ -68,7 +71,10 @@ export function search() {
       await loaded.options({ baseUrl: `${BASE_PATH}/`, excerptLength: 18, ranking: { metaWeights: { title: 5, keywords: 4, name: 1.5, group: 0 } } });
       await loaded.init();
       return loaded;
-    })());
+    })().catch((problem) => {
+      pagefind = undefined; // the next search tries again
+      throw problem;
+    }));
 
   const open = () => {
     if (dialog.open) return;
@@ -117,7 +123,7 @@ export function search() {
           group.setAttribute("role", "group");
           const title = page.meta.name ?? page.meta.title;
           group.setAttribute("aria-label", title);
-          const sections = page.sub_results.filter((section) => section.url !== page.url);
+          const sections = page.sub_results.filter((section) => section.url !== page.url).sort((a, b) => score(b) - score(a));
           const hit = option(count++, page.url, title, sections.length > 0 ? "" : page.excerpt, page.meta.group);
           group.append(hit, ...sections.slice(0, SECTIONS).map((section) => option(count++, section.url, section.title, section.excerpt)));
           return group;
@@ -131,6 +137,7 @@ export function search() {
         total === 0,
       );
     } catch {
+      shown = query;
       (list as HTMLElement).replaceChildren();
       say("Search isn't available here. It needs the built site.", true);
     }

@@ -64,6 +64,8 @@ export const REDIRECTS: Record<(typeof OLD_PAGES)[number], string> & Record<stri
   transcoder: "develop/contributing",
   ffmpeg: "develop/contributing",
   releasing: "develop/contributing",
+  // Never a page, but an address people try.
+  plex: "moving-from-plex",
 };
 
 const outside = (path: string) => path.startsWith("https://");

@@ -481,7 +481,7 @@
   /* High contrast mode paints over backgrounds: the page and section being read get a line. */
   @media (forced-colors: active) {
     :is(#ui-sidebar, .toc) a[aria-current],
-    .result[aria-selected="true"] {
+    :is(.result, [role="tab"])[aria-selected="true"] {
       outline: 2px solid;
       outline-offset: -2px;
     }

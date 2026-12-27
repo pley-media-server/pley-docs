@@ -163,12 +163,19 @@
   .viewer::backdrop {
     background: rgb(0 0 0 / 0.86);
   }
+  /* The scroll bar's place, which the backdrop doesn't reach. */
+  html:has(.viewer[open]) {
+    background: color-mix(in srgb, black 86%, var(--color-bg));
+  }
   .viewer[open] {
     display: grid;
-    place-items: safe center;
+  }
+  .viewer:focus {
+    outline: none;
   }
   .viewer img {
     max-width: none;
+    margin: auto;
     padding: 4rem 1rem 1.5rem;
   }
   .viewer button {
@@ -446,6 +453,32 @@
     }
     .prose tr {
       padding: 0.75rem 1rem 0.8125rem;
+    }
+    /* Two columns keep their names in a line above the rows, rather than one in every row. */
+    .prose thead:has(th:nth-child(2):last-child) {
+      display: block;
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+    }
+    .prose thead tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 0.5rem;
+      padding-block: 0.5rem;
+      border-bottom: 1px solid var(--color-border);
+      background: color-mix(in oklab, var(--color-fg) 3%, transparent);
+    }
+    .prose thead th {
+      padding: 0;
+      border: 0;
+      background: none;
+      font-size: 0.8125rem;
+    }
+    .prose thead th + th::before {
+      content: "·";
+      margin-right: 0.5rem;
     }
     .prose tbody tr + tr {
       border-top: 1px solid var(--color-border);
