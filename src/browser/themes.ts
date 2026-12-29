@@ -1,5 +1,6 @@
 import { ACCENT_KEY, DARK, LIGHT, THEME_KEY } from "@/lib/themes";
 import { find, findAll } from "./dom";
+import { drawScenes } from "./scenes";
 
 const root = document.documentElement;
 const light = matchMedia("(prefers-color-scheme: light)");
@@ -40,6 +41,7 @@ export function themes() {
   addEventListener("storage", showPicked);
   addEventListener("pageshow", showPicked);
 
+  find("#ui-themes")?.addEventListener("beforetoggle", drawScenes, { once: true });
   find("#ui-themes")?.addEventListener("change", ({ target }) => {
     const { name, value } = target as HTMLInputElement;
     const key = name === "theme" ? THEME_KEY : ACCENT_KEY;
