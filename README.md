@@ -131,9 +131,11 @@ stops if that leads nowhere.
 The site is a Worker with only static files, on the route `pley.media/docs*`.
 The home page is another Worker, and gets everything else.
 
-Once: `bunx wrangler login`. Each time: `bun run deploy`.
+Pushing to `master` deploys it, once the repository is connected in the
+Cloudflare dashboard: Workers & Pages → pley-docs → Settings → Builds, with the
+branch `master`, the build command `bun run build` and the deploy command
+`bunx wrangler deploy`.
 
-With Cloudflare's Git integration (Workers → pley-docs → Settings → Build), the
-build command is `bun run build` and the deploy command `bunx wrangler deploy`.
+By hand: `bunx wrangler login` once, then `bun run deploy`.
 
 A change in the Pley repository reaches the site with the next deploy.

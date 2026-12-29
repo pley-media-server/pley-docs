@@ -1,6 +1,6 @@
 // Serves out/ (from `next build` and Pagefind) at pley.media/docs.
 // No Worker script: every request is a static asset, which Cloudflare serves free and doesn't count against the
-// Workers request limits. The home page is another Worker (pley-site), on pley.media as a Custom Domain;
+// Workers request limits. The home page is another Worker (pley-website), on pley.media as a Custom Domain;
 // Workers on routes run before a Custom Domain's, so /docs comes here.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
