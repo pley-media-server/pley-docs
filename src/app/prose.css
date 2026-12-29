@@ -10,6 +10,10 @@
   .prose :is(.tabpanel, .callout, details, li, blockquote) > * + * {
     margin-top: 1.15em;
   }
+  /* A key is part of its sentence, after a bold word too. */
+  .prose :is(li, .tabpanel) > * + kbd {
+    margin-top: 0;
+  }
 
   .prose :is(h2, h3, h4, h5, h6) {
     color: var(--color-fg);
@@ -516,6 +520,10 @@
       color: var(--color-fg);
       font-weight: 600;
     }
+    /* Two messages with "or" between them stay two. */
+    .prose td:first-child:has(> strong) {
+      font-weight: 400;
+    }
     .prose td + td {
       margin-top: 0.25rem;
     }
@@ -526,6 +534,7 @@
     .prose tr:has(> :nth-child(3)) td + td[data-label]::before {
       content: attr(data-label);
       margin-right: 0.5rem;
+      white-space: nowrap;
       color: var(--color-subtle);
       font-size: 0.8125rem;
     }

@@ -1,4 +1,4 @@
-import { searchWords } from "@/lib/query";
+import { names, searchWords } from "@/lib/query";
 import { BASE_PATH, REFERENCE } from "@/lib/site";
 import { find, findAll } from "./dom";
 
@@ -10,11 +10,14 @@ type Page = { url: string; excerpt: string; meta: { title: string; /** An API pa
 type Pagefind = {
   options(options: Record<string, unknown>): Promise<void>;
   init(): Promise<void>;
+  search(query: string): Promise<{ results: { id: string; score: number; data(): Promise<Page> }[] }>;
   /** Null when a later search took over. */
-  debouncedSearch(query: string, options: object, wait: number): Promise<{ results: { data(): Promise<Page> }[] } | null>;
+  debouncedSearch(query: string, options: object, wait: number): Promise<Awaited<ReturnType<Pagefind["search"]>> | null>;
 };
 
 const PAGES = 8;
+/** How many of Pagefind's pages are looked at, for one whose name is what was typed. */
+const LOOKED_AT = 14;
 const SECTIONS = 3;
 
 /** How well a section matches: Pagefind lists a page's sections in the page's order. */
@@ -22,7 +25,12 @@ const score = (section: Section) => section.weighted_locations.reduce((sum, { ba
 
 const isReference = (page: Page) => page.url.startsWith(`${BASE_PATH}/${REFERENCE}/`);
 
-const isQuickStart = (page: Page) => page.url.endsWith("/quick-start/");
+/** How well the query names the page. The API's pages only count for someone who says API: few readers look for it. */
+const named = (page: Page, typed: string, words: string) => {
+  if (isReference(page)) return /\bapi\b/i.test(typed) ? names(typed, page.meta.name ?? "", []) : -1;
+  const keywords = page.meta.keywords?.split(", ") ?? [];
+  return Math.max(names(typed, page.meta.title, keywords), names(words, page.meta.title, keywords));
+};
 
 const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
@@ -55,6 +63,26 @@ function fillExcerpt(span: HTMLElement, excerpt: string, title: string) {
     range.deleteContents();
   } else if (/^[\p{Ll}\p{N},;:)]/u.test(span.textContent ?? "")) span.prepend("… ");
   if (!/[.!?:]$/.test((span.textContent ?? "").trim())) span.append(" …");
+}
+
+type Result = Awaited<ReturnType<Pagefind["search"]>>["results"][number];
+
+/** The first results' pages. For a word it doesn't have, Pagefind looks for its first letters, down to one: those don't count. */
+const read = async (results: Result[], words: string) =>
+  (await Promise.all(results.slice(0, LOOKED_AT).map((result) => result.data()))).filter((page) => answers(page, words));
+
+/** The results of each word by itself, those of the most words first. */
+async function withMostWords(engine: Pagefind, words: string) {
+  const every = await Promise.all(words.split(/\s+/).map((word) => engine.search(word)));
+  const counts = new Map<string, { result: Result; score: number }>();
+  for (const { results } of every) {
+    const best = results[0]?.score || 1;
+    for (const result of results) {
+      const known = counts.get(result.id);
+      counts.set(result.id, { result, score: (known?.score ?? 0) + 1 + result.score / best });
+    }
+  }
+  return [...counts.values()].sort((a, b) => b.score - a.score).map(({ result }) => result);
 }
 
 export function search() {
@@ -114,15 +142,18 @@ export function search() {
     }
     try {
       const words = searchWords(query);
-      const found = await (await load()).debouncedSearch(words, {}, 120);
+      const engine = await load();
+      const found = await engine.debouncedSearch(words, {}, 120);
       if (!found) return;
-      const first = await Promise.all(found.results.slice(0, PAGES).map((result) => result.data()));
-      // For a word it doesn't have, Pagefind looks for its first letters, down to one.
-      const answering = first.filter((page) => answers(page, words));
-      // Few readers look for the API: its pages come after the guide's.
-      const pages = [...answering.filter((page) => !isReference(page)), ...answering.filter(isReference)];
-      // Every system's page is about installing: someone who names none starts with the quick start.
-      if (/^(install(ing)?|set ?up)( pley| server)?$/i.test(words)) pages.sort((a, b) => Number(isQuickStart(b)) - Number(isQuickStart(a)));
+      let results = found.results;
+      let first = await read(results, words);
+      // No page has every word: those that have the most of them.
+      if (first.length === 0 && /\s/.test(words) && !words.includes('"')) {
+        results = await withMostWords(engine, words);
+        first = await read(results, words);
+      }
+      const ranks = new Map(first.map((page) => [page, named(page, query, words)]));
+      const pages = first.sort((a, b) => (ranks.get(b) ?? 0) - (ranks.get(a) ?? 0)).slice(0, PAGES);
       if ((input as HTMLInputElement).value.trim() !== query) return;
       shown = query;
       let count = 0;
@@ -140,7 +171,7 @@ export function search() {
       );
       (list as HTMLElement).scrollTop = 0;
       mark(options()[0], false);
-      const total = pages.length < first.length ? pages.length : found.results.length;
+      const total = Math.max(pages.length, results.length);
       say(
         total === 0 ? `Nothing found for “${query}”` : total === 1 ? "1 page" : total > pages.length ? `The first ${pages.length} of ${total} pages` : `${total} pages`,
         total === 0,

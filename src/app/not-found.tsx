@@ -4,7 +4,7 @@ import { Shell } from "@/components/shell";
 import { guide } from "@/lib/guide";
 import { pageHref } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Page not found" };
+export const metadata: Metadata = { title: "Page not found", robots: { index: false } };
 
 export default function NotFound() {
   return (

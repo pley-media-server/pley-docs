@@ -119,7 +119,7 @@ export default function DocsHome() {
         ) : null}
 
         <section className="mt-14">
-          <h2 className={HEADING}>Once it&rsquo;s running</h2>
+          <h2 className={HEADING}>Once it&apos;s running</h2>
           <ul className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
             {AFTER.map(({ path, title }) => (
               <li key={path}>

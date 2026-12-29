@@ -56,8 +56,10 @@
     white-space: nowrap;
   }
   /* A table's columns are as wide as the names in them: PLEY_LOG isn't cut in two. */
-  .prose td code {
-    white-space: nowrap;
+  @media (width >= 40rem) {
+    .prose td code {
+      white-space: nowrap;
+    }
   }
 
   .code {

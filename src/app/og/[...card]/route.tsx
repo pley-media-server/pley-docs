@@ -22,7 +22,7 @@ function cards() {
   return new Map<string, { title: string; above?: string }>([
     [FRONT, { title: "Install, set up and use Pley" }],
     ...guide().pages.map((page) => [page.path, { title: pageTitle(page), above: page.group }] as const),
-    ...(api ? [[REFERENCE, { title: REFERENCE_LABEL, above: "Develop" }] as const] : []),
+    ...(api ? [[REFERENCE, { title: REFERENCE_LABEL, above: "Reference" }] as const] : []),
     ...(api?.areas ?? []).map((area) => [area.path, { title: areaTitle(area), above: REFERENCE_LABEL }] as const),
   ]);
 }
@@ -34,7 +34,11 @@ async function geist(weight: number) {
   const css = await (await fetch(`https://fonts.googleapis.com/css2?family=Geist:wght@${weight}`)).text();
   const address = /src: url\((.+?)\)/.exec(css)?.[1];
   if (!address) throw new Error("Google Fonts has no Geist");
-  return { name: "Geist", weight: weight as 500 | 600, style: "normal" as const, data: await (await fetch(address)).arrayBuffer() };
+  const data = Buffer.from(await (await fetch(address)).arrayBuffer());
+  // Without its kerning, a table of the font called GPOS: it's drawn but not measured, so a long word would leave a gap.
+  const kerning = data.subarray(0, 12 + 16 * data.readUInt16BE(4)).indexOf("GPOS");
+  if (kerning > 0) data.write("none", kerning);
+  return { name: "Geist", weight: weight as 500 | 600, style: "normal" as const, data };
 }
 
 let assets: ReturnType<typeof load> | undefined;

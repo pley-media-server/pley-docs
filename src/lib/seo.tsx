@@ -14,7 +14,7 @@ type About = {
 /** A page's title, description, canonical address and link preview. For the API reference's pages too. */
 export function pageMetadata({ path, title, description, markdown }: About): Metadata {
   const url = pageHref(path);
-  const image = { url: cardHref(path), width: 1200, height: 630, alt: `${title}, in Pley's docs` };
+  const image = { url: cardHref(path), width: 1200, height: 630, alt: path ? `${title}, in Pley's docs` : "Pley docs: install, set up and use Pley" };
   return {
     // Next adds the site's name to a page's title, and not to the front page's own.
     title,
@@ -55,13 +55,10 @@ export function articleData({ path, title, description, updated, crumbs }: About
     },
     {
       "@type": "BreadcrumbList",
-      // A group of pages has no page of its own, only a place on the front page.
-      itemListElement: crumbs.map((crumb, index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        name: crumb.name,
-        ...(crumb.href.includes("#") ? {} : { item: SITE_URL + crumb.href }),
-      })),
+      // Each needs an address of its own, which a group of pages doesn't have: it's only a place on the front page.
+      itemListElement: crumbs
+        .filter((crumb) => !crumb.href.includes("#"))
+        .map((crumb, index) => ({ "@type": "ListItem", position: index + 1, name: crumb.name, item: SITE_URL + crumb.href })),
     },
   ];
 }

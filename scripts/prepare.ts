@@ -81,12 +81,20 @@ write("site.js", await built.outputs[0].text());
 
 write("_redirects", `${redirectLines(REDIRECTS, pageHref).join("\n")}\n`);
 
+const SAFE = [
+  "X-Content-Type-Options: nosniff",
+  "Referrer-Policy: strict-origin-when-cross-origin",
+  "X-Frame-Options: DENY",
+  "Content-Security-Policy: base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'",
+];
 const FOREVER = "  Cache-Control: public, max-age=31536000, immutable";
 write(
   "_headers",
   [
     // Files whose names or addresses change with their contents.
     ...["_next/static/*", "site.js", "pagefind/index/*", "pagefind/fragment/*"].map((path) => `${BASE_PATH}/${path}\n${FOREVER}`),
+    // Nothing here is meant to be shown inside another site, or to load a page's scripts from elsewhere by a <base>.
+    `${BASE_PATH}/*\n${SAFE.map((line) => `  ${line}`).join("\n")}`,
     // The pages as Markdown are for people and assistants to read; search engines get the pages themselves.
     `${BASE_PATH}/*.md\n  X-Robots-Tag: noindex`,
     // Tools that run in a browser, such as API explorers, can load the description from here.

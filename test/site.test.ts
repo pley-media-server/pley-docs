@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { searchWords, withoutSmallWords } from "@/lib/query";
+import { names, searchWords, withoutSmallWords } from "@/lib/query";
 import { ACCENTS, DARK, LIGHT, THEMES } from "@/lib/themes";
 
 const SRC = resolve(import.meta.dir, "../src");
@@ -65,6 +65,18 @@ test("search looks for the guide's words", () => {
   expect(searchWords("Logout")).toBe("sign out");
   expect(searchWords("a log file")).toBe("log file");
   expect(searchWords('"log in"')).toBe('"log in"');
+});
+
+test("a page that is named what was typed comes before one that only says it", () => {
+  const apps = names("jellyfin", "Use Jellyfin apps with Pley", ["Infuse", "Jellyfin"]);
+  const api = names("jellyfin", "Plex and Jellyfin APIs", ["endpoints"]);
+  expect(apps).toBeGreaterThan(api);
+  expect(api).toBeGreaterThan(names("jellyfin", "Connect other tools to Pley", ["Jellyfin API"]));
+  expect(names("jellyfin", "Quick start", ["install"])).toBe(0);
+  // Plurals, apostrophes and small words don't matter, nor what else is in the question.
+  expect(names("How do I install Pley?", "Quick start", ["install"])).toBe(3);
+  expect(names("cant log in", "Can't connect or sign in to Pley", ["can't log in"])).toBe(3);
+  expect(names("my movie not showing up", "Missing or wrong titles", ["movie not showing"])).toBe(2);
 });
 
 test("search reads past one wrong letter in a word that is hard to spell", () => {

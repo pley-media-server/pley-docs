@@ -24,12 +24,23 @@
 
 @layer components {
   @media print {
+    .skip,
     .tablist,
     .sidebar,
     .toc,
     .toc-box,
-    .copy {
+    .copy,
+    [data-copy] {
       display: none;
+    }
+    /* Whole: a closed box opens, and a long example isn't cut where its window ends. */
+    details::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+    .operation .code pre,
+    .wide .samples .code pre {
+      max-height: none;
     }
     .tabpanel {
       display: block;
