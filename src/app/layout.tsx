@@ -1,9 +1,10 @@
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { CopyCode } from "@/components/copy-code";
-import { Footer } from "@/components/footer";
-import { Header } from "@/components/header";
-import { BASE_PATH, DESCRIPTION, SITE_URL } from "@/lib/site";
+import { THEME_SCRIPT } from "@/lib/early";
+import { BASE_PATH, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
@@ -11,39 +12,47 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "Pley docs", template: "%s · Pley docs" },
-  description: DESCRIPTION,
-  applicationName: "Pley",
-  alternates: { canonical: `${BASE_PATH}/` },
-  openGraph: {
-    type: "website",
-    url: `${BASE_PATH}/`,
-    siteName: "Pley",
-    locale: "en_US",
-    // The home page's picture, served by its Worker.
-    images: [{ url: "/opengraph-image.jpg", alt: "Pley: the media server that stays home, on a TV and a phone" }],
-  },
-  twitter: { card: "summary_large_image" },
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  applicationName: SITE_NAME,
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
 };
 
+// Midday's and Midnight's backgrounds (src/app/globals.css). The browser script sets a picked theme's.
 export const viewport: Viewport = {
-  themeColor: "#05070a",
-  colorScheme: "dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f3f5f8" },
+    { media: "(prefers-color-scheme: dark)", color: "#05070a" },
+  ],
+};
+
+/** The browser script (scripts/prepare.ts), at an address that changes when it does, so browsers can keep it. */
+function siteScript() {
+  const file = join(process.cwd(), "public", "site.js");
+  const hash = existsSync(file) ? createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 10) : "0";
+  return `${BASE_PATH}/site.js?v=${hash}`;
+}
+
+/** The next page is fetched and drawn while the pointer rests on its link, where the browser can (Chrome, Edge). */
+const SPECULATION = {
+  prerender: [
+    {
+      where: { and: [{ href_matches: `${BASE_PATH}/*` }, { not: { href_matches: `${BASE_PATH}/*.*` } }] },
+      eagerness: "moderate",
+    },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
+    // The theme script sets data-theme and data-accent before React looks at the page in `next dev`.
+    <html lang="en" className={`${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <head>
-        {/* Pagefind's search (src/components/search.tsx), written into out/pagefind/ after the build. */}
-        <link rel="stylesheet" href={`${BASE_PATH}/pagefind/pagefind-component-ui.css`} />
-        <script type="module" src={`${BASE_PATH}/pagefind/pagefind-component-ui.js`} async />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="flex min-h-dvh flex-col overflow-x-clip">
-        <Header />
-        <main className="flex-1">{children}</main>
-        <Footer />
-        <CopyCode />
+      <body>
+        {children}
+        <script defer src={siteScript()} />
+        <script type="speculationrules" dangerouslySetInnerHTML={{ __html: JSON.stringify(SPECULATION) }} />
       </body>
     </html>
   );

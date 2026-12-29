@@ -1,0 +1,76 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { ACCENTS, DARK, LIGHT, THEMES } from "@/lib/themes";
+
+const SRC = resolve(import.meta.dir, "../src");
+const read = (file: string) => readFileSync(join(SRC, file), "utf8");
+
+test("no component asks for React in the browser, which the built pages don't have", () => {
+  const files = [...new Bun.Glob("**/*.{ts,tsx}").scanSync({ cwd: SRC })];
+  expect(files.filter((file) => /^\s*["']use client["']/m.test(read(file)))).toEqual([]);
+});
+
+/**
+ * The colors of a theme as the browser works them out: each rule of the stylesheets that applies to <html> with that
+ * theme and accent, in order, then the variables in the values.
+ */
+function colors(theme: string, accent?: string) {
+  const values = new Map<string, string>();
+  const applies = (selector: string) =>
+    selector === ":root" ||
+    selector === `[data-theme="${theme}"]` ||
+    (accent !== undefined && (selector === `[data-accent="${accent}"]` || selector === `[data-theme="${theme}"][data-accent="${accent}"]`));
+  for (const file of ["app/themes.css", "app/globals.css", "app/code.css"]) {
+    const css = read(file).replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!selectors.split(",").some((selector) => applies(selector.trim()))) continue;
+      for (const [, name, value] of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) values.set(name, value.trim());
+    }
+  }
+  const work = (value: string): string => {
+    const name = /^var\((--[\w-]+)(?:,\s*([\s\S]+))?\)$/.exec(value);
+    if (!name) return value;
+    const own = values.get(name[1]);
+    return work(own ?? name[2] ?? "");
+  };
+  return (name: string) => {
+    const value = work(values.get(name) ?? "");
+    if (!/^#[0-9a-f]{6}$/i.test(value)) throw new Error(`${theme}: ${name} is "${value}"`);
+    return [1, 3, 5].map((at) => Number.parseInt(value.slice(at, at + 2), 16));
+  };
+}
+
+const light = (color: number[]) => {
+  const [r, g, b] = color.map((part) => (part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: number[], b: number[]) => {
+  const [low, high] = [light(a), light(b)].sort((x, y) => x - y);
+  return (high + 0.05) / (low + 0.05);
+};
+
+describe("every theme is readable (WCAG AA, 4.5:1)", () => {
+  test("the docs' own first themes are among them", () => {
+    expect(THEMES.map(({ id }) => id)).toContain(LIGHT);
+    expect(THEMES.map(({ id }) => id)).toContain(DARK);
+  });
+
+  for (const { id } of THEMES) {
+    test(id, () => {
+      const plain = colors(id);
+      const faint: string[] = [];
+      const check = (words: string, behind: string, color = plain) => {
+        const ratio = contrast(color(words), color(behind));
+        if (ratio < 4.5) faint.push(`${words} on ${behind}: ${ratio.toFixed(2)}`);
+      };
+      for (const behind of ["--color-bg", "--color-surface"]) {
+        for (const words of ["--color-fg", "--color-muted", "--color-subtle"]) check(words, behind);
+        for (const accent of [undefined, ...ACCENTS]) check("--color-accent", behind, colors(id, accent?.id));
+      }
+      for (const kind of ["keyword", "string", "constant", "function", "parameter", "comment"]) check(`--code-${kind}`, "--color-surface");
+      for (const tone of ["success", "warning", "danger", "info"]) check(`--color-${tone}`, "--color-surface");
+      expect(faint).toEqual([]);
+    });
+  }
+});

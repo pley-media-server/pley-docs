@@ -1,0 +1,80 @@
+/* On paper, dark on white whatever the theme. */
+@media print {
+  :root,
+  :root[data-theme] {
+    --glow: none;
+    --color-bg: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-2: #f6f7f9;
+    --color-surface-3: #eceef1;
+    --color-border: #d5d9df;
+    --color-border-strong: #aab1bb;
+    --color-fg: #11151b;
+    --color-muted: #3d4550;
+    --color-subtle: #59626e;
+    --color-accent: #0a5c93;
+    --code-keyword: #0a56a3;
+    --code-string: #126138;
+    --code-constant: #8f4400;
+    --code-function: #6236bd;
+    --code-parameter: #9c2a66;
+    --code-comment: #5c6471;
+  }
+}
+
+@layer components {
+  @media print {
+    .skip,
+    .tablist,
+    .sidebar,
+    .toc,
+    .toc-box,
+    .copy,
+    [data-copy] {
+      display: none;
+    }
+    /* Whole: a closed box opens, and a long example isn't cut where its window ends. */
+    details::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+    .operation .code pre,
+    .wide .samples .code pre {
+      max-height: none;
+    }
+    .tabpanel {
+      display: block;
+      content-visibility: visible;
+    }
+    html[data-js] .tabpanel[hidden] {
+      padding: 1rem;
+    }
+    .tabpanel::before {
+      content: attr(data-name);
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+    .prose pre {
+      overflow: visible;
+      white-space: pre-wrap;
+    }
+    .table-box::before,
+    .table-box::after {
+      display: none;
+    }
+    .table-box,
+    .table-scroll {
+      overflow: visible;
+    }
+    .prose :is(td, td:first-child, td:last-child:not([align])) {
+      min-width: 0;
+    }
+    .prose :is(td code, th) {
+      white-space: normal;
+    }
+    .prose :is(tr, img, .code) {
+      break-inside: avoid;
+    }
+  }
+}

@@ -1,4 +1,4 @@
-# Builds the site from Pley's docs as Cloudflare will, then type-checks and lints it.
+# Builds the site from Pley's docs as Cloudflare will, then type-checks, lints and tests it.
 name: CI
 
 on:
@@ -18,7 +18,8 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
-      # Fetches Pley's docs, renders the pages and indexes them for search.
+      # Fetches Pley's docs, checks them, renders the pages and indexes them for search.
       - run: bun run build
       - run: bun run check
       - run: bun run lint
+      - run: bun test

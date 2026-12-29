@@ -1,0 +1,271 @@
+/* The API reference (src/components/reference.tsx). */
+@layer components {
+  .method {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 3.75rem;
+    color: var(--color-info);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .method.post {
+    color: var(--color-success);
+  }
+  .method:is(.put, .patch) {
+    color: var(--color-warning);
+  }
+  .method.delete {
+    color: var(--color-danger);
+  }
+
+  .operations {
+    margin-top: 1.25rem;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: 0.875rem;
+    background: var(--color-surface);
+  }
+  .operations li + li {
+    border-top: 1px solid var(--color-border);
+  }
+  .operations a {
+    display: flex;
+    align-items: baseline;
+    min-height: 2.75rem;
+    padding: 0.625rem 1rem;
+    transition: background-color 120ms;
+  }
+  .operations a:hover {
+    background: color-mix(in oklab, var(--color-fg) 4%, transparent);
+  }
+  .operations .call {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1.5rem;
+    min-width: 0;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+  .operations code {
+    color: var(--color-fg);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+
+  @media (width < 40rem) {
+    .operations .call {
+      flex-direction: column;
+    }
+  }
+
+  .operation {
+    margin-top: 3.5rem;
+    padding-top: 2.5rem;
+    border-top: 1px solid var(--color-border);
+  }
+  .endpoint {
+    display: flex;
+    align-items: baseline;
+    margin-top: 0.875rem;
+    padding: 0.25rem 0.375rem 0.25rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.875rem;
+    background: var(--color-surface);
+  }
+  .endpoint code {
+    flex: 1;
+    min-width: 0;
+    padding-block: 0.4375rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .endpoint button {
+    flex-shrink: 0;
+    min-height: 2.25rem;
+    padding: 0 0.75rem;
+    border-radius: 0.625rem;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  .endpoint button:hover {
+    color: var(--color-fg);
+  }
+  @media (width < 64rem), (pointer: coarse) {
+    .endpoint button {
+      min-height: 2.75rem;
+    }
+  }
+  .operation-body {
+    margin-top: 1.25rem;
+  }
+  .access {
+    margin-top: 1rem;
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+  :is(.about, .object) > h3 {
+    margin-top: 2rem;
+    color: var(--color-fg);
+    font-weight: 600;
+  }
+  .operation .code {
+    margin-top: 1rem;
+  }
+  .operation .code pre {
+    max-height: 26rem;
+    overflow-y: auto;
+  }
+  .prose .section {
+    margin-top: 3.5rem;
+  }
+  .object {
+    margin-top: 2rem;
+  }
+  .object .prose:first-child + * {
+    margin-top: 0.5rem;
+  }
+  .object > h3 + .prose {
+    margin-top: 0.5rem;
+  }
+
+  /* Fields: a line with the name, the type and whether it has to be there, and under it what it means. */
+  .fields {
+    margin-top: 0.5rem;
+  }
+  .fields > li {
+    padding-block: 0.875rem;
+  }
+  .fields > li + li {
+    border-top: 1px solid var(--color-border);
+  }
+  .field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 0.75rem;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+  .field > :is(code, strong):first-of-type {
+    color: var(--color-fg);
+    font-size: 0.875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .field .required {
+    color: var(--color-warning);
+  }
+  .about > .field {
+    margin-top: 0.5rem;
+  }
+  :is(.operation, .object, .fields, .inside) :is(code, .method) {
+    font-family: var(--font-mono);
+  }
+  :is(.access, .limits, .field, .also) a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--color-accent) 40%, transparent);
+    text-underline-offset: 0.2em;
+  }
+  :is(.access, .limits, .also) code {
+    color: var(--color-fg);
+    font-size: 0.8438em;
+  }
+  .fields .prose,
+  .limits,
+  .also {
+    margin-top: 0.25rem;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+  .limits,
+  .also {
+    color: var(--color-muted);
+    overflow-wrap: break-word;
+  }
+  .inside {
+    margin-top: 0.625rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+  }
+  .inside > summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.875rem;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  .inside > summary:hover {
+    color: var(--color-fg);
+  }
+  .inside > summary::before {
+    content: "+";
+    content: "+" / "";
+    width: 1.25rem;
+    color: var(--color-subtle);
+    font-size: 1rem;
+  }
+  .inside[open] > summary::before {
+    content: "−";
+    content: "−" / "";
+  }
+  .inside > :not(summary) {
+    margin: 0;
+    padding-inline: 0.875rem;
+  }
+  .inside > .fields > li:first-child {
+    border-top: 1px solid var(--color-border);
+  }
+  @media (width < 64rem), (pointer: coarse) {
+    .inside > summary {
+      min-height: 2.75rem;
+    }
+  }
+
+  /* On a wide screen the request and its answer stay beside the text. The list at the page's top is its contents. */
+  @media (width >= 85rem) {
+    .columns-shell:has(> .wide) {
+      grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    }
+    .wide {
+      max-width: none;
+    }
+    .wide + .toc {
+      display: none;
+    }
+    .wide .operations,
+    .wide article > :is(p, .prose) {
+      max-width: 50rem;
+    }
+    .wide .operation-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+      gap: 0 3rem;
+    }
+    .wide .samples {
+      position: sticky;
+      top: calc(var(--header) + 1.5rem);
+      grid-column: 2;
+      align-self: start;
+    }
+    .wide .samples .code:first-child {
+      margin-top: 0;
+    }
+    .wide .samples pre {
+      max-height: calc((100dvh - var(--header) - 11rem) / 2);
+    }
+    .wide .samples .code:only-child pre {
+      max-height: calc(100dvh - var(--header) - 7rem);
+    }
+  }
+}

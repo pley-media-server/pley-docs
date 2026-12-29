@@ -1,105 +1,116 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Sidebar } from "@/components/sidebar";
-import { Toc } from "@/components/toc";
-import { Container } from "@/components/ui";
-import { DOCS, githubFile, loadDoc } from "@/lib/docs";
-import { pageHref } from "@/lib/site";
+import { Beta } from "@/components/beta";
+import { CopyIcon } from "@/components/icons";
+import { BUTTON, Neighbors, TITLE, TopRow } from "@/components/page";
+import { ReferencePage } from "@/components/reference";
+import { Shell } from "@/components/shell";
+import { Toc, TocBox } from "@/components/toc";
+import { TABS_SCRIPT } from "@/lib/early";
+import { guide, loadPage, pageTitle } from "@/lib/guide";
+import { groupOf, navigation, neighbors } from "@/lib/navigation";
+import { areaDescription, areaTitle, reference, REFERENCE_DESCRIPTION, REFERENCE_LABEL } from "@/lib/openapi";
+import { articleData, JsonLd, pageMetadata } from "@/lib/seo";
+import { githubEdit, markdownHref, pageHref, REFERENCE } from "@/lib/site";
 
-// Only the pages in src/lib/docs.ts exist; any other address is a 404.
+// Only the pages in docs/guide/pages.json exist, and the API reference's; any other address is a 404.
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return DOCS.map((doc) => ({ slug: doc.slug.split("/") }));
+  const api = reference();
+  return [...guide().pages, ...(api ? [{ path: REFERENCE }, ...api.areas] : [])].map(({ path }) => ({ slug: path.split("/") }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/[...slug]">): Promise<Metadata> {
-  const doc = await loadDoc((await params).slug.join("/"));
-  if (!doc) return {};
-  const url = pageHref(doc.slug);
-  return {
-    title: doc.title,
-    description: doc.description,
-    alternates: { canonical: url },
-    openGraph: { url, title: `${doc.title} · Pley docs`, description: doc.description },
-  };
+  const path = (await params).slug.join("/");
+  const page = guide().byPath.get(path);
+  if (page) return pageMetadata({ path, title: page.title ?? pageTitle(page), description: page.description, markdown: markdownHref(path) });
+  const area = reference()?.byPath.get(path);
+  if (area) return pageMetadata({ path, title: areaTitle(area), description: areaDescription(area) });
+  return pageMetadata({ path, title: `Pley ${REFERENCE_LABEL}`, description: REFERENCE_DESCRIPTION });
 }
 
-export default async function DocPage({ params }: PageProps<"/[...slug]">) {
-  const doc = await loadDoc((await params).slug.join("/"));
-  if (!doc) notFound();
+/** The page of the guide for when something goes wrong. */
+const HELP = "troubleshooting";
 
-  const index = DOCS.findIndex((entry) => entry.slug === doc.slug);
-  const previous = DOCS[index - 1];
-  const next = DOCS[index + 1];
+const DATE = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
+
+export default async function DocPage({ params }: PageProps<"/[...slug]">) {
+  const path = (await params).slug.join("/");
+  const entry = guide().byPath.get(path);
+  const api = reference();
+  if (!entry && api && (path === REFERENCE || api.byPath.has(path))) return <ReferencePage path={path} api={api} />;
+  if (!entry) notFound();
+  const page = await loadPage(entry);
+  const crumbs = [
+    { name: "Docs", href: pageHref() },
+    { name: page.group, href: `${pageHref()}#${groupOf(path)?.id}` },
+    { name: page.label, href: pageHref(page.path) },
+  ];
 
   return (
-    <Container className="grid gap-10 pt-8 lg:grid-cols-[230px_minmax(0,1fr)] lg:pt-12 xl:grid-cols-[230px_minmax(0,1fr)_210px]">
-      <aside className="hidden lg:block">
-        <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto pr-2 pb-10">
-          <Sidebar active={doc.slug} />
-        </div>
-      </aside>
+    <Shell groups={navigation()} active={page.path}>
+      <main id="ui-content" tabIndex={-1} className="column">
+        <TopRow crumbs={crumbs.slice(0, -1)}>
+          <button type="button" data-copy={markdownHref(page.path)} className={`needs-js -mr-3 shrink-0 print:hidden ${BUTTON}`}>
+            <CopyIcon className="size-4" />
+            <span>Copy page</span>
+          </button>
+        </TopRow>
 
-      <div className="min-w-0">
-        <details className="card group mb-8 rounded-xl lg:hidden">
-          <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm">
-            <span className="text-muted">
-              {doc.group} <span className="text-subtle">/</span> <span className="font-medium text-fg">{doc.label}</span>
-            </span>
-            <span aria-hidden className="text-subtle transition group-open:rotate-180">
-              ▾
-            </span>
-          </summary>
-          <div className="border-t border-line px-1 py-5">
-            <Sidebar active={doc.slug} />
-          </div>
-        </details>
-
-        <article data-pagefind-body className="mx-auto max-w-[760px]">
-          <p data-pagefind-ignore className="font-mono text-xs font-medium tracking-[0.14em] text-accent uppercase">
-            {doc.group}
-          </p>
-          <h1 className="mt-3 text-balance text-[2.1rem] leading-[1.1] font-semibold tracking-[-0.035em] sm:text-[2.6rem]">
-            {doc.title}
-          </h1>
-          <div className="prose mt-8" dangerouslySetInnerHTML={{ __html: doc.html }} />
-        </article>
-
-        <div className="mx-auto mt-16 max-w-[760px] border-t border-line pt-6">
-          <a
-            href={githubFile(doc.file)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm text-muted transition hover:text-fg"
-          >
-            {doc.shape ? "Full doc:" : "Source:"}{" "}
-            <code className="font-mono text-[0.8125rem]">{doc.file}</code> on GitHub ↗
-          </a>
-          <nav aria-label="Previous and next pages" className="mt-8 grid gap-4 sm:grid-cols-2">
-            {previous ? (
-              <a href={pageHref(previous.slug)} className="card rounded-xl px-5 py-4 transition hover:border-line-strong">
-                <span className="block text-xs text-subtle">Previous</span>
-                <span className="mt-1 block font-medium text-fg">{previous.label}</span>
-              </a>
-            ) : (
-              <span />
-            )}
-            {next ? (
-              <a href={pageHref(next.slug)} className="card rounded-xl px-5 py-4 text-right transition hover:border-line-strong">
-                <span className="block text-xs text-subtle">Next</span>
-                <span className="mt-1 block font-medium text-fg">{next.label}</span>
-              </a>
+        {/* Search reads its extra words from an attribute, where nobody else meets them. */}
+        <article
+          data-pagefind-body
+          data-words={page.keywords.join(", ") || undefined}
+          data-pagefind-meta={`${page.keywords.length > 0 ? "keywords[data-words], " : ""}group:${page.group}`}
+        >
+          <h1 className={TITLE}>
+            <span data-pagefind-meta="title">{page.heading}</span>
+            {page.beta ? (
+              <span data-pagefind-ignore>
+                {" "}
+                <Beta />
+              </span>
             ) : null}
-          </nav>
-        </div>
-      </div>
+          </h1>
+          <div data-pagefind-ignore>
+            <TocBox headings={page.headings} />
+          </div>
+          {/* src/browser changes it before React looks, in development. The built pages have no React. */}
+          <div className="prose mt-6" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: page.html }} />
+        </article>
+        {page.html.includes('role="tablist"') ? <script dangerouslySetInnerHTML={{ __html: TABS_SCRIPT }} /> : null}
 
-      <aside className="hidden xl:block">
-        <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto pb-10">
-          <Toc headings={doc.headings} />
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 border-t border-border pt-3 print:hidden">
+          <div className="-ml-3 flex flex-wrap">
+            <a href={githubEdit(page.file)} className={BUTTON}>
+              Edit this page
+            </a>
+            <a href={markdownHref(page.path)} className={BUTTON}>
+              View as Markdown
+            </a>
+          </div>
+          {page.updated ? (
+            <p className="text-sm text-muted">
+              Last updated <time dateTime={page.updated}>{DATE.format(new Date(page.updated))}</time>
+            </p>
+          ) : null}
         </div>
-      </aside>
-    </Container>
+
+        <Neighbors {...neighbors(page.path)} />
+        {groupOf(HELP)?.id === groupOf(page.path)?.id ? null : (
+          <p className="mt-8 text-center text-[0.9375rem] text-muted print:hidden">
+            Something not working?{" "}
+            <a href={pageHref(HELP)} className="font-medium text-accent underline-offset-4 hover:underline">
+              Troubleshooting
+            </a>
+          </p>
+        )}
+        <JsonLd
+          data={articleData({ path: page.path, title: page.title ?? page.heading, description: page.description, updated: page.updated, crumbs })}
+        />
+      </main>
+      <Toc headings={page.headings} />
+    </Shell>
   );
 }

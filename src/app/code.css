@@ -1,0 +1,158 @@
+/*
+ * Code. src/lib/highlight.ts gives each kind of word a class of one letter; their colors follow the theme, one set for
+ * the dark themes and one for the light ones, each readable (4.5:1 or more) on the code's background.
+ */
+:root {
+  --code-keyword: #82cfff;
+  --code-string: #9ddbb0;
+  --code-constant: #f3bd8f;
+  --code-function: #c8b5ff;
+  --code-parameter: #f5a9c8;
+  --code-comment: #8c96a6;
+}
+[data-theme="midday"],
+[data-theme="starlight"],
+[data-theme="greenlight"],
+[data-theme="sunshine"] {
+  --code-keyword: #0a56a3;
+  --code-string: #126138;
+  --code-constant: #8f4400;
+  --code-function: #6236bd;
+  --code-parameter: #9c2a66;
+  --code-comment: #5c6471;
+}
+/* Black and white only, as the theme says. */
+[data-theme="blacklight"] {
+  --code-keyword: #ffffff;
+  --code-string: #bdbdbd;
+  --code-constant: #d6d6d6;
+  --code-function: #ffffff;
+  --code-parameter: #d6d6d6;
+  --code-comment: #8e8e8e;
+}
+
+@layer components {
+  .prose code {
+    font-family: var(--font-mono);
+    font-variant-ligatures: none;
+  }
+  .prose :not(pre) > code {
+    padding: 0.125em 0.375em;
+    border: 1px solid var(--color-border);
+    border-radius: 0.375rem;
+    background: color-mix(in oklab, var(--color-fg) 5%, transparent);
+    color: var(--color-fg);
+    font-size: 0.8438em;
+  }
+  .prose a > code {
+    color: inherit;
+  }
+  /* A name that breaks across lines keeps its box closed on both. */
+  .prose :not(pre) > code {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .prose code.short {
+    white-space: nowrap;
+  }
+  /* A table's columns are as wide as the names in them: PLEY_LOG isn't cut in two. */
+  @media (width >= 40rem) {
+    .prose td code {
+      white-space: nowrap;
+    }
+  }
+
+  .code {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: 0.875rem;
+    background: var(--color-surface);
+  }
+  /* The button has a column of its own, so it never covers the code. */
+  .code:not(.titled) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .code pre {
+    padding: 0.9375rem 1.125rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    color: var(--color-fg);
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    tab-size: 4;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+  .code pre:focus-visible {
+    outline-offset: -2px;
+    border-radius: 0.875rem;
+  }
+  .code .k {
+    color: var(--code-keyword);
+  }
+  .code .s {
+    color: var(--code-string);
+  }
+  .code .n {
+    color: var(--code-constant);
+  }
+  .code .f {
+    color: var(--code-function);
+  }
+  .code .p {
+    color: var(--code-parameter);
+  }
+  .code .c {
+    color: var(--code-comment);
+  }
+  .code .u {
+    color: var(--color-muted);
+  }
+
+  .code .copy {
+    height: 2.25rem;
+    margin: 0.375rem 0.375rem 0 0;
+    padding: 0 0.75rem;
+    border-radius: 0.625rem;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    transition: color 120ms;
+  }
+  html:not([data-js]) .code .copy {
+    display: none;
+  }
+  .code .copy:hover {
+    color: var(--color-fg);
+  }
+  .code.titled figcaption {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.375rem 5rem 0.375rem 1.125rem;
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+  .code.titled .copy {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    margin: 0;
+  }
+  @media (width < 64rem), (pointer: coarse) {
+    .code .copy {
+      min-width: 2.75rem;
+      height: 2.75rem;
+      margin: 0.25rem 0.25rem 0 0;
+    }
+    .code.titled .copy {
+      top: 0;
+      right: 0;
+    }
+  }
+}

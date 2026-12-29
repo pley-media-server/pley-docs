@@ -1,33 +1,42 @@
-import { GROUPS } from "@/lib/docs";
+import { Beta } from "@/components/beta";
+import { ChevronIcon } from "@/components/icons";
+import { SIDEBAR_SCRIPT } from "@/lib/early";
+import type { Entry, EntryGroup } from "@/lib/navigation";
 import { pageHref } from "@/lib/site";
 
-/** Every page, by group (src/lib/docs.ts), with the current one marked. */
-export function Sidebar({ active }: { active?: string }) {
+const holds = (page: Entry, path: string): boolean => page.path === path || Boolean(page.pages?.some((one) => holds(one, path)));
+
+/** Every page, by group. The current page's group is open, and so are the ones the reader opened before. */
+export function Sidebar({ groups, active }: { groups: EntryGroup[]; active: string }) {
   return (
-    <nav aria-label="Docs" className="space-y-8">
-      {GROUPS.map((group) => (
-        <div key={group.title}>
-          <h2 className="px-3 font-mono text-[0.7rem] font-medium tracking-[0.14em] text-subtle uppercase">{group.title}</h2>
-          <ul className="mt-3 space-y-0.5">
-            {group.docs.map((doc) => {
-              const current = doc.slug === active;
-              return (
-                <li key={doc.slug}>
-                  <a
-                    href={pageHref(doc.slug)}
-                    aria-current={current ? "page" : undefined}
-                    className={`block rounded-lg px-3 py-1.5 text-sm transition ${
-                      current ? "bg-accent/10 font-medium text-accent" : "text-muted hover:bg-white/[0.04] hover:text-fg"
-                    }`}
-                  >
-                    {doc.label}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-    </nav>
+    <div className="sidebar">
+      <nav id="ui-sidebar" aria-label="Docs">
+        {groups.map((group) => (
+          // The browser script opens groups before React looks at the page in `next dev`.
+          <details key={group.id} data-group={group.id} open={group.pages.some((page) => holds(page, active))} suppressHydrationWarning>
+            <summary>
+              {group.title}
+              <ChevronIcon className="size-3.5 shrink-0" />
+            </summary>
+            <Pages pages={group.pages} active={active} />
+          </details>
+        ))}
+      </nav>
+      <script dangerouslySetInnerHTML={{ __html: SIDEBAR_SCRIPT }} />
+    </div>
   );
 }
+
+const Pages = ({ pages, active }: { pages: Entry[]; active: string }) => (
+  <ul>
+    {pages.map((page) => (
+      <li key={page.path}>
+        <a href={pageHref(page.path)} aria-current={page.path === active ? "page" : undefined}>
+          {page.label}
+          {page.beta ? <Beta /> : null}
+        </a>
+        {page.pages && holds(page, active) ? <Pages pages={page.pages} active={active} /> : null}
+      </li>
+    ))}
+  </ul>
+);

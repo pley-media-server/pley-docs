@@ -7,15 +7,15 @@
   "name": "pley-docs",
   "compatibility_date": "2026-09-01",
   "routes": [
-    { "pattern": "pley.media/docs", "zone_name": "pley.media" },
-    { "pattern": "pley.media/docs/*", "zone_name": "pley.media" }
+    // One star for /docs, /docs/… and /docs?…: a route without it doesn't match an address with a query.
+    { "pattern": "pley.media/docs*", "zone_name": "pley.media" }
   ],
   // Only pley.media/docs: no workers.dev address, no preview addresses for search engines to find.
   "workers_dev": false,
   "preview_urls": false,
   "assets": {
     "directory": "./out",
-    // Matches basePath in next.config.ts: out/index.html is /docs/, out/features/index.html is /docs/features/.
+    // Matches basePath in next.config.ts: out/index.html is /docs/, out/apps/index.html is /docs/apps/.
     "base_path": "/docs",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
