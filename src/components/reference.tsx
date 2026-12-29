@@ -446,7 +446,7 @@ export function ReferencePage({ path, api }: { path: string; api: Reference }) {
     <Shell groups={navigation()} active={path}>
       <main id="ui-content" tabIndex={-1} className={area ? "column wide" : "column"}>
         <TopRow crumbs={above}>
-          <a href={OPENAPI_HREF} className={`-mr-3 shrink-0 print:hidden ${BUTTON}`}>
+          <a href={OPENAPI_HREF} className={`-mr-3 shrink-0 max-[24rem]:-ml-3 print:hidden ${BUTTON}`}>
             OpenAPI file
           </a>
         </TopRow>
@@ -485,12 +485,21 @@ const Heading = ({ id, children }: { id: string; children: string }) => (
   </div>
 );
 
+/** What the examples' names stand for, for a reader who starts here. */
+const InExamples = () => (
+  <p className="also mt-4" data-pagefind-ignore>
+    In the examples, <code>$PLEY</code> is your server&rsquo;s address and <code>$ACCESS_TOKEN</code> your token.{" "}
+    <a href={pageHref("develop/api")}>Use the API</a> shows how to get and set both.
+  </p>
+);
+
 const AreaContents = ({ area, api }: { area: Area; api: Reference }) => (
   <>
     <Words api={api} className="prose mt-6">
       {area.description}
     </Words>
     <OperationList area={area} />
+    <InExamples />
     {area.operations.map((operation) => (
       <OperationEntry key={operation.id} operation={operation} api={api} />
     ))}
@@ -531,6 +540,7 @@ function FirstContents({ api }: { api: Reference }) {
       </Words>
 
       <Heading id="access">Access</Heading>
+      <InExamples />
       {Object.entries(api.schemes).map(([name, scheme]) => {
         const scopes = Object.values(scheme.flows ?? {}).flatMap((flow) => Object.entries(flow.scopes ?? {}));
         return (

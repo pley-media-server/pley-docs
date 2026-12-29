@@ -308,13 +308,13 @@ export function curlOf(operation: Operation, api: Reference): string | undefined
   const named = (place: string) => parameters.filter((parameter) => parameter.in === place);
   const address = path.replace(/\{(\w+)\}/g, (_, name: string) => inAddress(named("path").find((one) => one.name === name) ?? { name, in: "path" }));
   const query = named("query")
-    .filter(({ required }) => required)
+    .filter(({ required, schema }) => required || schema?.examples?.length)
     .map((parameter) => `${parameter.name}=${encodeURIComponent(inAddress(parameter))}`)
     .join("&");
   const options: string[] = [];
   const answers = responses.flatMap(({ status, content }) => (status.startsWith("2") ? Object.keys(content) : []));
   if (method !== "GET" && !(method === "POST" && body)) options.push(`-X ${method}`);
-  if (security.length > 0) options.push('-H "Authorization: Bearer TOKEN"');
+  if (security.length > 0) options.push('-H "Authorization: Bearer $ACCESS_TOKEN"');
   for (const parameter of named("header")) if (parameter.required) options.push(`-H "${parameter.name}: ${inAddress(parameter)}"`);
 
   const [type, media] = Object.entries(body?.content ?? {})[0] ?? [];

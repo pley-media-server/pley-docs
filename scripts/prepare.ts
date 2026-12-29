@@ -96,7 +96,7 @@ write(
     // Nothing here is meant to be shown inside another site, or to load a page's scripts from elsewhere by a <base>.
     `${BASE_PATH}/*\n${SAFE.map((line) => `  ${line}`).join("\n")}`,
     // The pages as Markdown are for people and assistants to read; search engines get the pages themselves.
-    `${BASE_PATH}/*.md\n  X-Robots-Tag: noindex`,
+    ...["*.md", "llms.txt"].map((path) => `${BASE_PATH}/${path}\n  X-Robots-Tag: noindex`),
     // Tools that run in a browser, such as API explorers, can load the description from here.
     `${OPENAPI_HREF}\n  Access-Control-Allow-Origin: *\n  X-Robots-Tag: noindex`,
   ].join("\n\n") + "\n",

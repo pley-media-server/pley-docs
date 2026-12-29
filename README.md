@@ -117,9 +117,8 @@ stops if that leads nowhere.
 
 ## Deploying to Cloudflare
 
-The site is a Worker with only static files, on two routes of pley.media:
-`pley.media/docs` and `pley.media/docs/*`. The home page is another Worker, and
-gets everything else.
+The site is a Worker with only static files, on the route `pley.media/docs*`.
+The home page is another Worker, and gets everything else.
 
 Once: `bunx wrangler login`. Each time: `bun run deploy`.
 

@@ -31,9 +31,9 @@ export function ThemePicker() {
       </fieldset>
       <fieldset className="mt-4">
         <legend className="mb-2 px-1 text-sm font-semibold text-fg">Accent</legend>
-        <div className="flex flex-wrap justify-between">
+        <div className="grid grid-cols-7 justify-items-center">
           {[{ id: "", name: "The theme's own" }, ...ACCENTS].map((accent) => (
-            <label key={accent.id} title={accent.name} className="swatch flex size-11 cursor-pointer items-center justify-center rounded-full">
+            <label key={accent.id} title={accent.name} className="swatch flex h-11 w-full cursor-pointer items-center justify-center rounded-full">
               <input type="radio" name="accent" value={accent.id} defaultChecked={!accent.id} className="sr-only" aria-label={accent.name} />
               {/* Colored by the theme's own CSS, so the swatch is the color the page will have; the theme script names the theme
                   on it, before React looks at the page in `next dev`. */}

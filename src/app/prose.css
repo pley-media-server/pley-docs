@@ -50,6 +50,7 @@
     text-decoration: none;
   }
   .prose .anchor::after {
+    content: "#";
     content: "#" / "";
     margin-left: 0.35em;
     color: var(--color-subtle);
@@ -402,11 +403,13 @@
     transition: opacity 120ms;
   }
   .table-box::before {
+    content: "←";
     content: "←" / "";
     left: 0;
     background: linear-gradient(to left, transparent, var(--color-surface) 55%);
   }
   .table-box::after {
+    content: "→";
     content: "→" / "";
     right: 0;
     justify-content: flex-end;

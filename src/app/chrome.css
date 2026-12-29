@@ -427,6 +427,13 @@
     color: var(--color-fg);
     box-shadow: 0 24px 64px -16px color-mix(in oklab, var(--color-shade) 80%, transparent);
   }
+  /* An older browser can't open it or close it: Safari has popovers from 17 on. */
+  @supports not selector(:popover-open) {
+    .themes,
+    [popovertarget="ui-themes"] {
+      display: none;
+    }
+  }
   .theme-disc {
     background: conic-gradient(
       from 220deg,

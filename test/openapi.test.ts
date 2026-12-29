@@ -74,6 +74,7 @@ paths:
       parameters:
         - { name: q, in: query, required: true, description: The words., schema: { type: string } }
         - { name: limit, in: query, description: How many., schema: { type: integer } }
+        - { name: genre, in: query, description: Only one genre., schema: { type: string, examples: [Drama] } }
       responses:
         default: { $ref: "#/components/responses/Error" }
   /api/auth/login:
@@ -154,14 +155,14 @@ describe("the reference", () => {
 });
 
 describe("examples", () => {
-  test("say what the guide says: $PLEY and TOKEN", () => {
-    expect(curlOf(operation("listPlaylists"), api)).toBe('curl "$PLEY/api/playlists" \\\n  -H "Authorization: Bearer TOKEN"');
-    expect(curlOf(operation("deletePlaylist"), api)).toBe('curl "$PLEY/api/playlists/42" \\\n  -X DELETE \\\n  -H "Authorization: Bearer TOKEN"');
+  test("say what the guide says: $PLEY and $ACCESS_TOKEN", () => {
+    expect(curlOf(operation("listPlaylists"), api)).toBe('curl "$PLEY/api/playlists" \\\n  -H "Authorization: Bearer $ACCESS_TOKEN"');
+    expect(curlOf(operation("deletePlaylist"), api)).toBe('curl "$PLEY/api/playlists/42" \\\n  -X DELETE \\\n  -H "Authorization: Bearer $ACCESS_TOKEN"');
   });
 
   test("send what's required, and nothing else", () => {
     expect(curlOf(operation("createPlaylist"), api)).toEndWith(`-H 'Content-Type: application/json' \\\n  -d '{"title": "TITLE"}'`);
-    expect(curlOf(operation("search"), api)).toStartWith('curl "$PLEY/api/search?q=Q"');
+    expect(curlOf(operation("search"), api)).toStartWith('curl "$PLEY/api/search?q=Q&genre=Drama"');
   });
 
   test("send no token where nobody is signed in, and a form as a form", () => {
