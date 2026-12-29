@@ -96,7 +96,8 @@ function excerptOf(texts: string[], from: number, to: number, hits: Hits, weight
     if (typed) excerpt.push(typed, after);
     excerpt[excerpt.length - 1] += " ";
   }
-  if (end > start && !/[.!?:]$/.test(texts[end - 1])) excerpt[excerpt.length - 1] += "…";
+  // After a space that keeps it on the last word's line.
+  if (end > start && !/[.!?:]$/.test(texts[end - 1])) excerpt[excerpt.length - 1] = `${excerpt[excerpt.length - 1].slice(0, -1)}\u00a0…`;
   return excerpt;
 }
 
