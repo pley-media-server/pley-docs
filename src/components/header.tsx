@@ -50,8 +50,8 @@ export function Header({ menu }: { menu: boolean }) {
             <GithubIcon className="size-[1.15rem]" />
           </a>
           <button type="button" popoverTarget="ui-themes" aria-label="Theme" className={`needs-js ${ROUND}`}>
-            {/* The theme's own colors, as on the home page's button. */}
-            <span aria-hidden className="theme-disc size-[1.15rem] rounded-full ring-1 ring-fg/25 forced-color-adjust-none" />
+            {/* A palette in the theme's own colors. */}
+            <span aria-hidden className="theme-icon size-5" />
           </button>
           <ThemePicker />
         </div>
