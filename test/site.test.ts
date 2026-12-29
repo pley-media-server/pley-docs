@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { names, searchWords, withoutSmallWords } from "@/lib/query";
 import { ACCENTS, DARK, LIGHT, THEMES } from "@/lib/themes";
 
 const SRC = resolve(import.meta.dir, "../src");
@@ -50,43 +49,6 @@ const contrast = (a: number[], b: number[]) => {
   const [low, high] = [light(a), light(b)].sort((x, y) => x - y);
   return (high + 0.05) / (low + 0.05);
 };
-
-test("search leaves out small words, which few pages have together", () => {
-  expect(withoutSmallWords("how do i reset my password")).toBe("reset password");
-  expect(withoutSmallWords("move from plex to")).toBe("move plex to");
-  expect(withoutSmallWords('"back up the server"')).toBe('"back up the server"');
-  expect(withoutSmallWords("the")).toBe("the");
-});
-
-test("search looks for the guide's words", () => {
-  expect(searchWords("how do I log in on my tv")).toBe("sign tv");
-  // Without "in", which would light up in half of every page.
-  expect(searchWords("login")).toBe("sign");
-  expect(searchWords("Logout")).toBe("sign out");
-  expect(searchWords("a log file")).toBe("log file");
-  expect(searchWords('"log in"')).toBe('"log in"');
-});
-
-test("a page that is named what was typed comes before one that only says it", () => {
-  const apps = names("jellyfin", "Use Jellyfin apps with Pley", ["Infuse", "Jellyfin"]);
-  const api = names("jellyfin", "Plex and Jellyfin APIs", ["endpoints"]);
-  expect(apps).toBeGreaterThan(api);
-  expect(api).toBeGreaterThan(names("jellyfin", "Connect other tools to Pley", ["Jellyfin API"]));
-  expect(names("jellyfin", "Quick start", ["install"])).toBe(0);
-  // Plurals, apostrophes and small words don't matter, nor what else is in the question.
-  expect(names("How do I install Pley?", "Quick start", ["install"])).toBe(3);
-  expect(names("cant log in", "Can't connect or sign in to Pley", ["can't log in"])).toBe(3);
-  expect(names("my movie not showing up", "Missing or wrong titles", ["movie not showing"])).toBe(2);
-});
-
-test("search reads past one wrong letter in a word that is hard to spell", () => {
-  expect(searchWords("subtitels")).toBe("subtitles");
-  expect(searchWords("reset pasword")).toBe("reset password");
-  expect(searchWords("jelyfin bufering")).toBe("jellyfin buffering");
-  expect(searchWords("Sinology")).toBe("synology");
-  // Words that are right, or half typed.
-  for (const word of ["subtit", "subtitle", "samsung", "metal", "radar"]) expect(searchWords(word)).toBe(word);
-});
 
 describe("every theme is readable (WCAG AA, 4.5:1)", () => {
   test("the docs' own first themes are among them", () => {

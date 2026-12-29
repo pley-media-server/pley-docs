@@ -1,30 +1,65 @@
-const SMALL = /^(a|am|an|and|are|at|be|can|could|did|do|does|for|from|got|has|have|how|i|i['’]?m|in|is|it|many|me|much|my|of|on|or|please|pley|should|the|there|this|to|want|we|what|when|where|why|will|with|you|your)$/i;
+import type { Words } from "./words";
+
+const SMALL =
+  /^(a|about|after|all|am|an|and|any|are|as|at|be|been|but|by|can|cannot|could|did|do|does|for|from|get|gets|getting|got|had|has|have|how|i|i['’]?m|if|in|into|is|it|its|just|many|me|much|my|of|on|or|our|please|pley|should|so|some|that|the|their|them|then|there|these|they|this|to|want|was|we|were|what|when|where|which|while|who|why|will|with|would|you|your)$/i;
 
 /**
- * What a reader typed, without the small words: search only finds pages that have every word, and few say "how do i
- * reset my password". Words in quotes, and a search of small words alone, stay as they are.
+ * What a reader typed, without the small words, which are on every page: few say "how do i reset my password". A
+ * search of small words alone stays as it is.
  */
 export function withoutSmallWords(typed: string) {
-  if (typed.includes('"')) return typed;
   const words = typed.split(/\s+/);
   // The last word may be the start of another one.
   const kept = words.filter((word, index) => index === words.length - 1 || !SMALL.test(word));
   return kept.join(" ");
 }
 
-// Words people look for and often mistype. None is a letter away from another word of the guide.
-const HARD = ["subtitles", "password", "jellyfin", "buffering", "synology", "unraid", "transcoding", "tautulli", "kometa", "crosswatch", "samsung", "sideload", "chromecast", "airplay", "tailscale", "radarr", "sonarr", "troubleshooting", "audiobooks", "metadata", "invitation"];
+/** What to search for: what a reader typed, in the guide's words ("sign in" and "movie", never "log in" or "film"), without the small ones. */
+export function searchWords(typed: string) {
+  // Not in an address of the API, such as /api/auth/login.
+  const signed = typed.replace(/(?<![/\w])log(?:ging)?[ -]?(in|out)\b/gi, "sign $1").replace(/\bfilm(s?)\b/gi, "movie$1");
+  // "in" alone at the end would light up half of every page.
+  return withoutSmallWords(signed.replace(/\bsign in\s*$/i, "sign"));
+}
 
-/** Whether a word is another with one letter wrong, missing, too many, or swapped with the next. */
-function slipped(typed: string, word: string) {
+/** Whether a word is another with this many letters wrong, missing, too many, or swapped with the next. */
+function slipped(typed: string, word: string, slips: number): boolean {
   let i = 0;
   while (i < typed.length && typed[i] === word[i]) i++;
   const [a, b] = [typed.slice(i), word.slice(i)];
-  if (!a) return false; // the word's beginning: they're still typing it
-  return a.slice(1) === b.slice(1) || a.slice(1) === b || a === b.slice(1) || (a[0] === b[1] && a[1] === b[0] && a.slice(2) === b.slice(2));
+  if (slips === 0 || !a || !b) return Math.max(a.length, b.length) <= slips;
+  if (Math.abs(a.length - b.length) > slips) return false;
+  return (
+    slipped(a.slice(1), b.slice(1), slips - 1) ||
+    slipped(a.slice(1), b, slips - 1) ||
+    slipped(a, b.slice(1), slips - 1) ||
+    (a[0] === b[1] && a[1] === b[0] && slipped(a.slice(2), b.slice(2), slips - 1))
+  );
 }
 
-const corrected = (word: string) => HARD.find((hard) => slipped(word.toLowerCase(), hard)) ?? word;
+const single = (word: string) => word.replace(/s$/, "");
+const ordered = (word: string) => [...word].sort().join("");
+
+/**
+ * A word as the docs have it: the commonest of theirs that is a slip away, or two for a long word. Their own words stay
+ * as they are, and so does the beginning of one that is still being typed. British spellings are mostly such slips.
+ */
+export function corrected(typed: string, known: Words, typing = false) {
+  const word = typed.toLowerCase().replace(/['’]/g, "");
+  if (word.length < 4 || !/^\p{L}+$/u.test(word)) return typed;
+  const american = word.replace(/^grey$/, "gray").replace(/ogue(?=s?$)/, "og").replace(/amme(?=s?$)/, "am");
+  if (known.has(american) || known.has(single(american))) return american === word ? typed : american;
+  if (typing && [...known.keys()].some((other) => other.startsWith(word))) return typed;
+  for (const slips of word.length > 8 ? [1, 2] : [1]) {
+    const near = [...known].filter(
+      ([other, often]) =>
+        // Few slips are in a word's first letter, and too many words of four letters are one letter from another.
+        often > 0 && other[0] === word[0] && slipped(single(word), single(other), slips) && (word.length > 4 || ordered(word) === ordered(other)),
+    );
+    if (near.length > 0) return near.reduce((best, next) => (next[1] > best[1] ? next : best))[0];
+  }
+  return typed;
+}
 
 /** A name or a query as its bare words: without the small ones, case, punctuation or a plural's ending. */
 function bare(text: string) {
@@ -45,16 +80,7 @@ export function names(query: string, title: string, keywords: string[]) {
   const heading = bare(title);
   const inTitle = begin(heading);
   const all = [heading, ...keywords.map(bare)];
-  const line = ` ${typed.join(" ")} `;
   if (all.some((name) => name.join(" ") === typed.join(" "))) return inTitle ? 3.5 : 3;
-  if (inTitle || all.some((name) => name.length > 1 && line.includes(` ${name.join(" ")} `))) return 2;
+  if (inTitle || all.some((name) => name.length > 1 && name.every((word) => typed.includes(word)))) return 2;
   return all.some(begin) ? 1 : 0;
-}
-
-/** What to search for: what a reader typed, in the guide's words ("sign in", never "log in"), without the small ones or a common slip. */
-export function searchWords(typed: string) {
-  if (typed.includes('"')) return typed;
-  const signed = typed.replace(/\blog(?:ging)?[ -]?(in|out)\b/gi, "sign $1");
-  // "in" alone at the end would light up half of every page.
-  return withoutSmallWords(signed.replace(/\bsign in\s*$/i, "sign")).replace(/\p{L}{5,}/gu, corrected);
 }

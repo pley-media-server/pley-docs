@@ -74,10 +74,15 @@ write(
 
 if (api) write("api/openapi.json", readFileSync(contentPath(OPENAPI_FILE), "utf8"));
 
+async function script(source: string, file: string) {
+  const built = await Bun.build({ entrypoints: [resolve(import.meta.dir, "../src/browser", source)], minify: true, target: "browser" });
+  if (!built.success) throw new AggregateError(built.logs, `${file} doesn't build`);
+  write(file, await built.outputs[0].text());
+}
 // The one script pages load. Its address carries a hash of it (src/app/layout.tsx), so browsers can keep it for good.
-const built = await Bun.build({ entrypoints: [resolve(import.meta.dir, "../src/browser/main.ts")], minify: true, target: "browser" });
-if (!built.success) throw new AggregateError(built.logs, "The browser script doesn't build");
-write("site.js", await built.outputs[0].text());
+await script("main.ts", "site.js");
+// What it loads when someone opens the search.
+await script("find.ts", "find.js");
 
 write("_redirects", `${redirectLines(REDIRECTS, pageHref).join("\n")}\n`);
 

@@ -84,17 +84,27 @@ without the reference.
    file last changed.
 2. `scripts/prepare.ts` checks them, and writes what is served as it is into
    `public/`: the pictures, each page as Markdown, `llms.txt`, the API's
-   description, the browser script, `_redirects` and `_headers`.
+   description, the browser scripts, `_redirects` and `_headers`.
 3. `next build` renders the pages into `out/`.
 4. `scripts/finish.ts` takes Next.js's own scripts out of the pages, and prints
    what a page weighs.
 5. `pagefind` indexes `out/` for search.
+6. `scripts/words.ts` lists the docs' words beside the index, for the search to
+   know a slip by.
 
 Git ignores the three folders.
 
 The pages are plain HTML. React only runs in the build, so a component with
 `"use client"` would do nothing, and a test refuses it. What the browser runs
-is `src/browser/`: one script, about 4 KB compressed.
+is `src/browser/`: one script, about 6 KB compressed. Opening the search loads
+the rest: `src/browser/find.ts` and the list of words, about 9 KB together, and
+the parts of Pagefind's index it needs.
+
+Pagefind only finds pages that have every word. `src/browser/find.ts` also asks
+it for each word by itself and puts the pages in order: by their titles,
+`keywords` and headings, then by how many of the words they have. A word the
+docs don't have is read as the nearest one they do, a letter or two away, so
+`keywords` needs no misspellings or British spellings.
 
 ## Where things are
 
@@ -108,7 +118,8 @@ is `src/browser/`: one script, about 4 KB compressed.
 | `src/lib/themes.ts`, `src/app/themes.css` | The themes, the same as the home page's, which shares the reader's choice with the docs |
 | `src/app/[...slug]/page.tsx` | A page |
 | `src/app/og/` | The picture a link to a page shows |
-| `src/browser/` | The browser script: menu, search, tabs, themes, copy buttons |
+| `src/browser/` | The browser scripts: menu, search, tabs, themes, copy buttons |
+| `src/lib/query.ts`, `src/lib/words.ts` | What a search looks for, and the docs' words |
 | `test/` | Tests of all of the above |
 
 To move or remove a page, change it in the Pley repository, and say in
