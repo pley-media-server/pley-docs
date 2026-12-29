@@ -43,6 +43,9 @@ export function Header({ menu }: { menu: boolean }) {
         </button>
 
         <div className="ml-auto flex items-center">
+          <button type="button" data-search aria-label="Search the docs" aria-haspopup="dialog" className={`needs-js header-search ${ROUND} md:hidden`}>
+            <SearchIcon className="size-[1.2rem]" />
+          </button>
           <a href={GITHUB} className={`${ROUND} max-sm:hidden`} aria-label="Pley on GitHub">
             <GithubIcon className="size-[1.15rem]" />
           </a>
@@ -60,27 +63,12 @@ export function Header({ menu }: { menu: boolean }) {
 /** The search shortcut. The browser script writes ⌘ on Apple's computers. */
 export function Keys() {
   return (
-    <span aria-hidden className="flex gap-1 font-sans text-[0.6875rem] font-medium text-subtle pointer-coarse:hidden">
+    <span aria-hidden className="hidden gap-1 font-sans text-[0.6875rem] font-medium text-subtle sm:pointer-fine:flex">
       <kbd className="flex h-5 min-w-5 items-center justify-center rounded border border-current/35 px-1 font-sans" data-ctrl="">
         Ctrl
       </kbd>
       <kbd className="flex h-5 min-w-5 items-center justify-center rounded border border-current/35 px-1 font-sans">K</kbd>
     </span>
-  );
-}
-
-/** Search within a thumb's reach, on phones and tablets. Round, so that it covers little of the page. */
-export function SearchPill() {
-  return (
-    <button
-      type="button"
-      data-search
-      aria-label="Search the docs"
-      aria-haspopup="dialog"
-      className="needs-js search-pill fixed right-4 z-30 flex size-[3.25rem] items-center justify-center rounded-full border border-border-strong bg-surface text-accent lg:hidden print:hidden"
-    >
-      <SearchIcon className="size-5" />
-    </button>
   );
 }
 

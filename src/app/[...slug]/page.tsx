@@ -98,11 +98,11 @@ export default async function DocPage({ params }: PageProps<"/[...slug]">) {
         </div>
 
         <Neighbors {...neighbors(page.path)} />
-        {groupOf(HELP) === groupOf(page.path) ? null : (
+        {groupOf(HELP)?.id === groupOf(page.path)?.id ? null : (
           <p className="mt-8 text-center text-[0.9375rem] text-muted print:hidden">
             Something not working?{" "}
             <a href={pageHref(HELP)} className="font-medium text-accent underline-offset-4 hover:underline">
-              Find your problem
+              Troubleshooting
             </a>
           </p>
         )}

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Footer } from "@/components/footer";
-import { Drawer, Header, SearchPill } from "@/components/header";
+import { Drawer, Header } from "@/components/header";
 import { Search } from "@/components/search";
 import { Sidebar } from "@/components/sidebar";
 import type { EntryGroup } from "@/lib/navigation";
@@ -25,7 +25,6 @@ export function Shell({ groups, active = "", guess, children }: { groups?: Entry
         children
       )}
       <Footer />
-      <SearchPill />
       <Search guess={guess} />
       {groups ? <Drawer /> : null}
       <p id="ui-said" role="status" className="sr-only" />

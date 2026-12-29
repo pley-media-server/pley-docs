@@ -60,10 +60,20 @@ test("search leaves out small words, which few pages have together", () => {
 
 test("search looks for the guide's words", () => {
   expect(searchWords("how do I log in on my tv")).toBe("sign tv");
-  expect(searchWords("login")).toBe("sign in");
+  // Without "in", which would light up in half of every page.
+  expect(searchWords("login")).toBe("sign");
   expect(searchWords("Logout")).toBe("sign out");
   expect(searchWords("a log file")).toBe("log file");
   expect(searchWords('"log in"')).toBe('"log in"');
+});
+
+test("search reads past one wrong letter in a word that is hard to spell", () => {
+  expect(searchWords("subtitels")).toBe("subtitles");
+  expect(searchWords("reset pasword")).toBe("reset password");
+  expect(searchWords("jelyfin bufering")).toBe("jellyfin buffering");
+  expect(searchWords("Sinology")).toBe("synology");
+  // Words that are right, or half typed.
+  for (const word of ["subtit", "subtitle", "samsung", "metal", "radar"]) expect(searchWords(word)).toBe(word);
 });
 
 describe("every theme is readable (WCAG AA, 4.5:1)", () => {

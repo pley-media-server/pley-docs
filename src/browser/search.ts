@@ -22,6 +22,8 @@ const score = (section: Section) => section.weighted_locations.reduce((sum, { ba
 
 const isReference = (page: Page) => page.url.startsWith(`${BASE_PATH}/${REFERENCE}/`);
 
+const isQuickStart = (page: Page) => page.url.endsWith("/quick-start/");
+
 const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
 /** Whether a page has a word that begins as one of the query's does: its first three letters, or all of a shorter one. */
@@ -119,6 +121,8 @@ export function search() {
       const answering = first.filter((page) => answers(page, words));
       // Few readers look for the API: its pages come after the guide's.
       const pages = [...answering.filter((page) => !isReference(page)), ...answering.filter(isReference)];
+      // Every system's page is about installing: someone who names none starts with the quick start.
+      if (/^(install(ing)?|set ?up)( pley| server)?$/i.test(words)) pages.sort((a, b) => Number(isQuickStart(b)) - Number(isQuickStart(a)));
       if ((input as HTMLInputElement).value.trim() !== query) return;
       shown = query;
       let count = 0;

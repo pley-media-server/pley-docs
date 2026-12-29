@@ -7,7 +7,7 @@ import { guide, pageTitle } from "@/lib/guide";
 import { areaTitle, reference, REFERENCE_LABEL } from "@/lib/openapi";
 import { REFERENCE } from "@/lib/site";
 
-// The picture each page shows when it's shared: its title and its group over the home page's night sky, drawn when
+// The picture each page shows when it's shared: its title and its group over the front page's planet, drawn when
 // the site is built. /docs/og/<path>.jpg, and /docs/og/docs.jpg for the front page (cardHref in src/lib/site.ts).
 export const dynamic = "force-static";
 export const dynamicParams = false;
@@ -42,7 +42,7 @@ async function load() {
   const [medium, semibold, sky, mark] = await Promise.all([
     geist(500),
     geist(600),
-    sharp(join(process.cwd(), "src/assets/night-sky.jpg")).extract({ left: 560, top: 60, width: 1360, height: 714 }).resize(WIDTH, HEIGHT).jpeg({ quality: 90 }).toBuffer(),
+    sharp(join(process.cwd(), "src/assets/planet-wide.webp")).extract({ left: 534, top: 0, width: 1706, height: 896 }).resize(WIDTH, HEIGHT).jpeg({ quality: 90 }).toBuffer(),
     readFile(join(process.cwd(), "src/app/icon.svg")),
   ]);
   return {
@@ -65,7 +65,7 @@ export async function GET(_: Request, { params }: RouteContext<"/og/[...card]">)
           style={{
             position: "absolute",
             inset: 0,
-            backgroundImage: "linear-gradient(to top, rgba(5,7,10,0.96) 12%, rgba(5,7,10,0.72) 50%, rgba(5,7,10,0.12) 100%)",
+            backgroundImage: "linear-gradient(to top, rgba(5,5,14,0.94) 8%, rgba(5,5,14,0.62) 42%, rgba(5,5,14,0) 78%)",
           }}
         />
         <div style={{ position: "absolute", left: 72, top: 60, display: "flex", alignItems: "center", gap: 16 }}>

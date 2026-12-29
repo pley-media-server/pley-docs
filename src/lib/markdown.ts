@@ -349,16 +349,21 @@ export async function renderMarkdown(parsed: Parsed, resolver: Resolver): Promis
           node.properties = {
             src: picture.src,
             alt: properties.alt,
-            // Its own size, so the page doesn't move when it arrives. A width written in the file still caps it.
+            // Its own size, so the page doesn't move when it arrives.
             width: picture.width,
             height: picture.height,
-            style: properties.width ? `max-width:min(100%,${Number.parseInt(String(properties.width), 10)}px)` : undefined,
             loading: "lazy",
             decoding: "async",
           };
-          if (linked || !parent || index === undefined) return;
+          // As wide as the text, up to its own width or the one written in the file, and never taller than most screens.
+          const widest = properties.width ? Number.parseInt(String(properties.width), 10) : picture.width;
+          const style = `max-width:min(100%,${widest}px,calc(38rem*${picture.width}/${picture.height}))`;
+          if (linked || !parent || index === undefined) {
+            node.properties.style = style;
+            return;
+          }
           // A press opens the picture on its own, at its full size.
-          parent.children[index] = element("a", { href: picture.src, className: ["picture"] }, node);
+          parent.children[index] = element("a", { href: picture.src, className: ["picture"], style }, node);
         }),
       );
       return SKIP;
@@ -403,6 +408,8 @@ function labelCells(table: Element) {
   let labels: string[] = [];
   visit(table, "element", (node) => {
     if (node.tagName === "thead" || node.tagName === "tbody") node.properties.role = "rowgroup";
+    // In search results, the columns' names would run into the first row.
+    if (node.tagName === "thead") node.properties.dataPagefindIgnore = "";
     if (node.tagName !== "tr") return;
     node.properties.role = "row";
     const cells = node.children.filter((child) => isElement(child, "th", "td")) as Element[];
@@ -410,7 +417,8 @@ function labelCells(table: Element) {
     if (head) labels = cells.map((cell) => toString(cell).trim());
     cells.forEach((cell, at) => {
       cell.properties.role = head ? "columnheader" : "cell";
-      if (!head && at > 0 && labels[at]) cell.properties.dataLabel = labels[at];
+      // "What it does" says nothing beside a sentence that does.
+      if (!head && at > 0 && labels[at] && labels[at] !== "What it does") cell.properties.dataLabel = labels[at];
     });
   });
 }
