@@ -6,7 +6,7 @@
 //   bun scripts/prepare.ts --check  only checks (`bun run check:docs`)
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { START } from "../src/lib/front";
+import { AFTER, START } from "../src/lib/front";
 import { checkGuide, guide, pageMarkdown, targets } from "../src/lib/guide";
 import { areaTitle, OPENAPI_FILE, reference, REFERENCE_LABEL } from "../src/lib/openapi";
 import { checkRedirects, REDIRECTS, redirectLines } from "../src/lib/redirects";
@@ -26,7 +26,7 @@ problems.push(
     return page && (targets.ids(page.file) ?? new Set());
   }).map((message) => `src/lib/redirects.ts: ${message}`),
   ...(api?.problems ?? []).map((message) => `the API's description: ${message}`),
-  ...START.filter(({ path }) => !byPath.has(path)).map(({ path }) => `src/lib/front.ts: the guide has no page ${path}`),
+  ...[...START, ...AFTER].filter(({ path }) => !byPath.has(path)).map(({ path }) => `src/lib/front.ts: the guide has no page ${path}`),
 );
 if (problems.length > 0) {
   console.error(`\n${problems.length} ${problems.length === 1 ? "problem" : "problems"} in the docs:\n`);

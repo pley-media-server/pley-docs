@@ -113,6 +113,6 @@ export const APPS: { path: string; name: string; size: string; Icon: (props: Pro
   { path: "apps/kodi", name: "Kodi", size: "size-6 sm:size-7", Icon: brand(siKodi.path) },
   { path: "apps/android", name: "Android", size: "size-7 sm:size-8", Icon: brand(siAndroid.path) },
   { path: "apps/desktop", name: "Windows", size: "size-6 sm:size-7", Icon: PLATFORMS.windows },
-  { path: "apps/desktop", name: "macOS", size: "size-6 sm:size-7", Icon: PLATFORMS.macos },
+  { path: "apps", name: "Apple", size: "size-6 sm:size-7", Icon: PLATFORMS.macos },
   { path: "apps/desktop", name: "Linux", size: "size-6 sm:size-7", Icon: PLATFORMS.linux },
 ];

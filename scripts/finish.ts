@@ -6,13 +6,13 @@
 import { readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
-import { SIDEBAR_SCRIPT, TABS_SCRIPT, THEME_SCRIPT } from "../src/lib/early";
+import { FOLD_SCRIPT, SIDEBAR_SCRIPT, TABS_SCRIPT, THEME_SCRIPT } from "../src/lib/early";
 import { BASE_PATH } from "../src/lib/site";
 
 const OUT = resolve(import.meta.dir, "..", "out");
 const files = (pattern: string, onlyFiles = true) => [...new Bun.Glob(pattern).scanSync({ cwd: OUT, onlyFiles })].map((file) => file.replaceAll("\\", "/"));
 
-const OWN = new Set([THEME_SCRIPT, SIDEBAR_SCRIPT, TABS_SCRIPT]);
+const OWN = new Set([FOLD_SCRIPT, THEME_SCRIPT, SIDEBAR_SCRIPT, TABS_SCRIPT]);
 /** What Next.js and React write: the page's contents for their router, and the mark that they're ready. */
 const THEIRS = /__next_f|__next_r|\$R[A-Z]|"TURBOPACK"/;
 

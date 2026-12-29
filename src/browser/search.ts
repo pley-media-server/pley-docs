@@ -1,5 +1,5 @@
-import { withoutSmallWords } from "@/lib/query";
-import { BASE_PATH } from "@/lib/site";
+import { searchWords } from "@/lib/query";
+import { BASE_PATH, REFERENCE } from "@/lib/site";
 import { find, findAll } from "./dom";
 
 // The search dialog (src/components/search.tsx) over Pagefind's index, which `pagefind --site out` writes after a
@@ -19,6 +19,8 @@ const SECTIONS = 3;
 
 /** How well a section matches: Pagefind lists a page's sections in the page's order. */
 const score = (section: Section) => section.weighted_locations.reduce((sum, { balanced_score }) => sum + balanced_score, 0);
+
+const isReference = (page: Page) => page.url.startsWith(`${BASE_PATH}/${REFERENCE}/`);
 
 const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
@@ -109,11 +111,14 @@ export function search() {
       return;
     }
     try {
-      const found = await (await load()).debouncedSearch(withoutSmallWords(query), {}, 120);
+      const words = searchWords(query);
+      const found = await (await load()).debouncedSearch(words, {}, 120);
       if (!found) return;
       const first = await Promise.all(found.results.slice(0, PAGES).map((result) => result.data()));
       // For a word it doesn't have, Pagefind looks for its first letters, down to one.
-      const pages = first.filter((page) => answers(page, query));
+      const answering = first.filter((page) => answers(page, words));
+      // Few readers look for the API: its pages come after the guide's.
+      const pages = [...answering.filter((page) => !isReference(page)), ...answering.filter(isReference)];
       if ((input as HTMLInputElement).value.trim() !== query) return;
       shown = query;
       let count = 0;

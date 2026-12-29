@@ -30,6 +30,9 @@ export async function generateMetadata({ params }: PageProps<"/[...slug]">): Pro
   return pageMetadata({ path, title: `Pley ${REFERENCE_LABEL}`, description: REFERENCE_DESCRIPTION });
 }
 
+/** The page of the guide for when something goes wrong. */
+const HELP = "troubleshooting";
+
 const DATE = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 
 export default async function DocPage({ params }: PageProps<"/[...slug]">) {
@@ -95,6 +98,14 @@ export default async function DocPage({ params }: PageProps<"/[...slug]">) {
         </div>
 
         <Neighbors {...neighbors(page.path)} />
+        {groupOf(HELP) === groupOf(page.path) ? null : (
+          <p className="mt-8 text-center text-[0.9375rem] text-muted print:hidden">
+            Something not working?{" "}
+            <a href={pageHref(HELP)} className="font-medium text-accent underline-offset-4 hover:underline">
+              Find your problem
+            </a>
+          </p>
+        )}
         <JsonLd
           data={articleData({ path: page.path, title: page.title ?? page.heading, description: page.description, updated: page.updated, crumbs })}
         />

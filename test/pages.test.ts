@@ -33,6 +33,14 @@ describe("pages.json", () => {
     expect(problems({ beta: "yes" })[0]).toContain("beta");
   });
 
+  test("can name the page to read after one", () => {
+    const { groups, problems } = read({ ...start, next: "install/docker" }, docker);
+    expect(problems).toEqual([]);
+    expect(groups[0].pages[0].next).toBe("install/docker");
+    expect(read({ ...start, next: "gone" }, docker).problems[0]).toContain("gone, isn't another page");
+    expect(read({ ...start, next: "quick-start" }, docker).problems[0]).toContain("isn't another page");
+  });
+
   test("keeps to addresses the site can use", () => {
     expect(read(start, docker, { ...api, path: "API" }).problems[0]).toContain("lowercase");
     expect(read(start, docker, { ...api, path: "api/reference" }).problems[0]).toContain("something else");

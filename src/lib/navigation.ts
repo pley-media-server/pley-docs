@@ -21,13 +21,17 @@ export function navigation(): EntryGroup[] {
   return groups;
 }
 
-/** The pages before and after one, in the sidebar's order. The guide's own pages pass over the reference's areas. */
+/**
+ * The pages before and after one, in the sidebar's order, or the page its `next` in pages.json names. The guide's own
+ * pages pass over the reference's areas.
+ */
 export function neighbors(path: string) {
   const inReference = path === REFERENCE || path.startsWith(`${REFERENCE}/`);
   const areas = ({ pages = [] }: Entry) => (inReference ? pages.map((one) => ({ ...one, label: areaTitle({ name: one.label }) })) : []);
   const all = navigation().flatMap(({ pages }) => pages.flatMap((page) => [page, ...areas(page)]));
   const at = all.findIndex((page) => page.path === path);
-  return { previous: all[at - 1], next: all[at + 1] };
+  const next = guide().byPath.get(path)?.next;
+  return { previous: all[at - 1], next: next === undefined ? all[at + 1] : all.find((page) => page.path === next) };
 }
 
 /** The group a page is in. */

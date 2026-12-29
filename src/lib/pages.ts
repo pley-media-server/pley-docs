@@ -12,6 +12,8 @@ export type Page = {
   beta: boolean;
   /** Other words people search for, such as another product's name for it. Only search uses them. */
   keywords: string[];
+  /** The page a reader needs after it, when that isn't the one below it in the sidebar. */
+  next?: string;
   /** Its Markdown file, from the root of the Pley repository. */
   file: string;
   /** The title of its group in the sidebar. */
@@ -45,6 +47,7 @@ export function readPages(data: unknown, files: ReadonlySet<string>): { groups: 
   if (!Array.isArray(written) || written.length === 0) return { groups, problems: ["there are no groups"] };
 
   const seen = new Set<string>();
+  const nexts: { path: string; next: string }[] = [];
   const once = (kind: string, value: string, where: string) => {
     const key = `${kind} ${value}`.toLowerCase();
     if (seen.has(key)) problems.push(`${where}: another one has the ${kind} "${value}"`);
@@ -61,7 +64,7 @@ export function readPages(data: unknown, files: ReadonlySet<string>): { groups: 
     }
     const pages: Page[] = [];
     for (const page of group.pages as Record<string, unknown>[]) {
-      const { path, label, description, title: longer, beta = false, keywords = [] } = page;
+      const { path, label, description, title: longer, beta = false, keywords = [], next } = page;
       if (typeof path !== "string" || !PATH.test(path)) {
         problems.push(`${title}: the path ${JSON.stringify(path)} isn't lowercase words joined by hyphens and slashes`);
         continue;
@@ -78,6 +81,8 @@ export function readPages(data: unknown, files: ReadonlySet<string>): { groups: 
         if (description.length > DESCRIPTION_LENGTH) report(`its description has ${description.length} characters, and search results show ${DESCRIPTION_LENGTH}`);
       }
       if (longer !== undefined && (typeof longer !== "string" || !longer.trim())) report("its title is empty");
+      if (next !== undefined && typeof next !== "string") report("its next page isn't a path");
+      if (typeof next === "string") nexts.push({ path, next });
       if (typeof beta !== "boolean") report("beta is true or false");
       const words = Array.isArray(keywords) ? keywords.filter((word) => typeof word === "string" && word.trim()) : [];
       if (!Array.isArray(keywords) || words.length !== keywords.length) report("its keywords aren't a list of words");
@@ -91,6 +96,7 @@ export function readPages(data: unknown, files: ReadonlySet<string>): { groups: 
         ...(typeof longer === "string" ? { title: longer } : {}),
         beta: beta === true,
         keywords: words as string[],
+        ...(typeof next === "string" ? { next } : {}),
         file,
         group: title,
       });
@@ -98,6 +104,9 @@ export function readPages(data: unknown, files: ReadonlySet<string>): { groups: 
     groups.push({ title, id: slug(title), pages });
   }
 
+  for (const { path, next } of nexts) {
+    if (next === path || !seen.has(`path ${next}`)) problems.push(`${path}: its next page, ${next}, isn't another page`);
+  }
   for (const file of files) {
     if (file.startsWith(`${GUIDE}/`) && file.endsWith(".md") && !seen.has(`file ${file}`.toLowerCase())) {
       problems.push(`${file} isn't in pages.json`);

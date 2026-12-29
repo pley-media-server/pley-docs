@@ -11,3 +11,9 @@ export function withoutSmallWords(typed: string) {
   const kept = words.filter((word, index) => index === words.length - 1 || !SMALL.test(word));
   return kept.join(" ");
 }
+
+/** What to search for: what a reader typed, in the guide's words ("sign in", never "log in"), without the small ones. */
+export function searchWords(typed: string) {
+  if (typed.includes('"')) return typed;
+  return withoutSmallWords(typed.replace(/\blog(?:ging)?[ -]?(in|out)\b/gi, "sign $1"));
+}

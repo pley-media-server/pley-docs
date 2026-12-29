@@ -3,9 +3,10 @@ import tall from "@/assets/lighthouse-tall.webp";
 import wide from "@/assets/lighthouse-wide.webp";
 import { Beta } from "@/components/beta";
 import { Keys } from "@/components/header";
-import { APPS, ArrowIcon, platformIcon, SearchIcon } from "@/components/icons";
+import { APPS, ArrowIcon, ChevronIcon, platformIcon, SearchIcon } from "@/components/icons";
 import { Shell } from "@/components/shell";
-import { INSTALL, START } from "@/lib/front";
+import { FOLD_SCRIPT } from "@/lib/early";
+import { AFTER, INSTALL, START } from "@/lib/front";
 import { guide, pageAt } from "@/lib/guide";
 import { navigation } from "@/lib/navigation";
 import { JsonLd, pageMetadata, websiteData } from "@/lib/seo";
@@ -100,7 +101,7 @@ export default function DocsHome() {
 
         {platforms.length > 0 ? (
           <section className="mt-14">
-            <h2 className={HEADING}>Install</h2>
+            <h2 className={HEADING}>Install the server</h2>
             <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {platforms.map(({ Icon, ...page }) => (
                 <li key={page.path}>
@@ -118,12 +119,33 @@ export default function DocsHome() {
         ) : null}
 
         <section className="mt-14">
+          <h2 className={HEADING}>Once it&rsquo;s running</h2>
+          <ul className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
+            {AFTER.map(({ path, title }) => (
+              <li key={path}>
+                <a
+                  href={pageHref(pageAt(path).path)}
+                  className="card group flex h-full min-h-14 items-center justify-between gap-3 rounded-xl px-4 py-3 text-[0.9375rem] leading-snug font-medium text-fg transition-colors hover:border-border-strong"
+                >
+                  {title}
+                  <ArrowIcon className="size-4 shrink-0 text-subtle transition group-hover:translate-x-0.5 group-hover:text-accent max-sm:hidden" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="mt-14">
           <h2 className={HEADING}>All pages</h2>
-          <div className="mt-5 gap-4 sm:columns-2 lg:columns-3">
+          <div id="ui-pages" className="mt-5 gap-4 sm:columns-2 lg:columns-3">
             {groups.map((group) => (
-              <div key={group.id} id={group.id} className="card mb-4 scroll-mt-24 break-inside-avoid rounded-2xl px-6 pt-5 pb-4">
-                <h3 className="font-semibold text-fg">{group.title}</h3>
-                <ul className="mt-2">
+              // A phone folds the groups (FOLD_SCRIPT). Anywhere else they're open, and their titles are only titles.
+              <details key={group.id} id={group.id} open className="group card mb-3 scroll-mt-24 break-inside-avoid rounded-2xl px-5 sm:mb-4 sm:px-6 sm:pt-5 sm:pb-4" suppressHydrationWarning>
+                <summary className="flex min-h-14 cursor-pointer items-center justify-between font-semibold text-fg sm:pointer-events-none sm:min-h-0" suppressHydrationWarning>
+                  <h3>{group.title}</h3>
+                  <ChevronIcon className="size-4 shrink-0 text-subtle transition-transform group-open:rotate-90 sm:hidden" />
+                </summary>
+                <ul className="pb-3 sm:mt-2 sm:pb-0">
                   {group.pages.map((page) => (
                     <li key={page.path}>
                       <a
@@ -136,9 +158,10 @@ export default function DocsHome() {
                     </li>
                   ))}
                 </ul>
-              </div>
+              </details>
             ))}
           </div>
+          <script dangerouslySetInnerHTML={{ __html: FOLD_SCRIPT }} />
         </section>
       </main>
       <JsonLd data={[websiteData()]} />
