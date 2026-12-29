@@ -303,7 +303,7 @@ const fits = (type: string, pattern: RegExp) => pattern.test(type);
 
 /** The operation as a curl command, in the words of the guide's "Use the API". Undefined for one only Pley's page may use. */
 export function curlOf(operation: Operation, api: Reference): string | undefined {
-  const { method, path, parameters, security, body, responses } = operation;
+  const { id, method, path, parameters, security, body, responses } = operation;
   if (security.length > 0 && security.every((way) => "page" in way)) return undefined;
   const named = (place: string) => parameters.filter((parameter) => parameter.in === place);
   const address = path.replace(/\{(\w+)\}/g, (_, name: string) => inAddress(named("path").find((one) => one.name === name) ?? { name, in: "path" }));
@@ -314,7 +314,8 @@ export function curlOf(operation: Operation, api: Reference): string | undefined
   const options: string[] = [];
   const answers = responses.flatMap(({ status, content }) => (status.startsWith("2") ? Object.keys(content) : []));
   if (method !== "GET" && !(method === "POST" && body)) options.push(`-X ${method}`);
-  if (security.length > 0) options.push('-H "Authorization: Bearer $ACCESS_TOKEN"');
+  // Signing out is open to anyone, but ends nothing without the token.
+  if (security.length > 0 || id === "logOut") options.push('-H "Authorization: Bearer $ACCESS_TOKEN"');
   for (const parameter of named("header")) if (parameter.required) options.push(`-H "${parameter.name}: ${inAddress(parameter)}"`);
 
   const [type, media] = Object.entries(body?.content ?? {})[0] ?? [];

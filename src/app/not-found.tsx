@@ -12,7 +12,7 @@ export default function NotFound() {
       <main id="ui-content" tabIndex={-1} className="mx-auto w-full max-w-[1180px] px-4 py-24 sm:px-8 sm:py-32">
         <p className="text-sm font-medium text-accent">404</p>
         <h1 className="mt-3 text-[2.25rem] leading-tight font-semibold tracking-[-0.035em] sm:text-5xl">Page not found</h1>
-        <p className="mt-4 max-w-md text-lg leading-relaxed text-muted">The page may have moved. Search for it, or look through the list of pages.</p>
+        <p className="mt-4 max-w-md text-lg leading-relaxed text-muted">The page may have moved. You can find it in the list of pages.</p>
         {/* Every page, for src/browser/near.ts to show the ones whose addresses are like the one asked for. */}
         <div id="ui-near" hidden className="mt-8 max-w-md">
           <p className="text-sm font-medium text-muted">Did you mean</p>

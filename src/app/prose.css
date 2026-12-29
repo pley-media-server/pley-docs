@@ -166,6 +166,11 @@
     border: 1px solid var(--color-border);
     border-radius: 0.875rem;
   }
+  /* Two phones side by side, with nothing between them. */
+  .prose img[src*="/phones-"] {
+    border: 0;
+    border-radius: 0;
+  }
   /* A step's picture stands apart from the next step. */
   .prose li:has(> p:last-child > .picture:last-child) + li {
     margin-top: 1.15em;
