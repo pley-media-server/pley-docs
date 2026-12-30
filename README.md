@@ -1,23 +1,72 @@
-# Pley's docs
+<p align="center"><a href="https://pley.media/docs/"><img src="src/app/icon.svg" width="96" height="96" alt=""></a></p>
 
-The site at [pley.media/docs](https://pley.media/docs). The words are in the
-[Pley repository](https://github.com/pley-media-server/pley), in
+<h1 align="center">Pley docs</h1>
+
+<p align="center">The site at <a href="https://pley.media/docs/">pley.media/docs</a>: how to install, set up and use <a href="https://github.com/pley-media-server/pley">Pley</a>,<br>the self-hosted media server for movies, shows, music, audiobooks and live TV.</p>
+
+<p align="center">
+<a href="https://github.com/pley-media-server/pley-docs/actions/workflows/ci.yml"><img src="https://github.com/pley-media-server/pley-docs/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
+<a href="https://pley.media/docs/"><img src="https://img.shields.io/badge/docs-pley.media-0284C7" alt="Read the docs"></a>
+<a href="https://discord.gg/wSsVdRRnT3"><img src="https://img.shields.io/badge/discord-join-5865F2?logo=discord&logoColor=white" alt="Pley's Discord"></a>
+</p>
+
+<p align="center">
+<a href="https://pley.media/docs/quick-start/">Quick start</a> ·
+<a href="https://pley.media/docs/install/docker/">Docker</a> ·
+<a href="https://pley.media/docs/apps/">Apps</a> ·
+<a href="https://pley.media/docs/moving-from-plex/">Moving from Plex</a> ·
+<a href="https://pley.media/docs/api/reference/">API reference</a> ·
+<a href="https://pley.media/docs/troubleshooting/">Troubleshooting</a>
+</p>
+
+## Fix or add a page
+
+The words aren't here. They are in the Pley repository, in
 [docs/guide](https://github.com/pley-media-server/pley/tree/master/docs/guide):
 to change a page, change its file there. This repository turns them into the
-site.
+site, so come here to change how the docs look, search or build.
 
-It is built with Next.js 16 and Tailwind CSS 4, run with Bun, searched with
-[Pagefind](https://pagefind.app), and hosted on Cloudflare as static files.
+[What a page can hold](#what-a-page-can-hold) has the Markdown a page can use,
+and how to add one to the sidebar.
+
+## What the site does
+
+- Search that forgives a typo, and runs in the browser
+- An API reference made from the server's OpenAPI description
+- The same themes as [pley.media](https://pley.media), and the reader's choice
+  kept between the two
+- Each page as Markdown too, with an
+  [llms.txt](https://pley.media/docs/llms.txt) that lists them
+- Plain HTML pages, with about 7 KB of JavaScript
+- A build that stops at a broken link, a missing picture or a picture without
+  alt text
+
+It is built with [Next.js](https://nextjs.org) 16 and
+[Tailwind CSS](https://tailwindcss.com) 4, run with [Bun](https://bun.sh),
+searched with [Pagefind](https://pagefind.app), and hosted on Cloudflare as
+static files.
+
+## Run it
+
+With [Bun](https://bun.sh) installed:
 
 ```sh
+git clone https://github.com/pley-media-server/pley-docs.git
+cd pley-docs
 bun install
-bun run preview    # build the site and serve it, with search: http://localhost:8787/docs/
-bun run dev        # http://localhost:3000/docs/, without search
-bun run check      # type-check
-bun run lint
-bun test
-bun run check:docs # fetch the docs and check them, without building
+bun run preview
 ```
+
+The site is then at <http://localhost:8787/docs/>, with search.
+
+| Command | What it does |
+|---|---|
+| `bun run preview` | Builds the site and serves it, with search |
+| `bun run dev` | Serves it at <http://localhost:3000/docs/> as you change it, without search |
+| `bun run check:docs` | Fetches the docs and checks them, without building |
+| `bun run check` | Checks the types |
+| `bun run lint` | Runs ESLint |
+| `bun test` | Runs the tests |
 
 ## Preview docs that aren't pushed yet
 
@@ -96,7 +145,7 @@ Git ignores the three folders.
 
 The pages are plain HTML. React only runs in the build, so a component with
 `"use client"` would do nothing, and a test refuses it. What the browser runs
-is `src/browser/`: one script, about 6 KB compressed. Opening the search loads
+is `src/browser/`: one script, about 7 KB compressed. Opening the search loads
 the rest: `src/browser/find.ts` and the list of words, about 9 KB together, and
 the parts of Pagefind's index it needs.
 
